@@ -5,7 +5,7 @@ import { App } from './App';
 import { getAppState, setAppState } from './lib/settings';
 
 const native = vi.hoisted(() => ({
-    hide: vi.fn(async () => {}),
+    close: vi.fn(async () => {}),
     listen: vi.fn(async () => () => {}),
     isVisible: vi.fn(async () => true),
 }));
@@ -69,6 +69,16 @@ it('cycles standalone pages and moves keyboard focus into Home widgets', async (
     expect(screen.getByRole('main', { name: 'Pull requests' })).toBeVisible();
     fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
     expect(screen.getByRole('main', { name: 'Home' })).toBeVisible();
+});
+
+it('routes Escape and the close button through the native close handler', async () => {
+    await setAppState('onboarded', '1');
+    render(<App />);
+    const close = await screen.findByRole('button', { name: 'Close centered overlay' });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(native.close).toHaveBeenCalledTimes(1);
+    fireEvent.click(close);
+    expect(native.close).toHaveBeenCalledTimes(2);
 });
 
 it('allows another shortcut when the default is taken and restores it at the next launch', async () => {

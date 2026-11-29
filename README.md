@@ -29,7 +29,7 @@ Use **Add Google account** to sign in through your browser. Repeat for additiona
 | Space | Play or pause the current local track, or the selected soundscape when no track is loaded |
 | Esc | Hide the overlay |
 
-The menu bar offers **Open Jump Station** and **Quit Jump Station**. Drag the thin strip above the tabs to move the overlay. The next summon restores its position. Music and soundscapes continue when you switch pages or hide the window.
+When you close the overlay on macOS, its Dock icon disappears. Jump Station keeps running in the menu bar, where you can choose **Open Jump Station** or **Quit Jump Station**. Drag the thin strip above the tabs to move the overlay. The next summon restores its position. Music and soundscapes continue when you switch pages or hide the window.
 
 ## macOS distribution
 

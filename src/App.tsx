@@ -69,9 +69,8 @@ export function App() {
         };
     }, []);
     const dismiss = useCallback(() => {
-        void getCurrentWindow()
-            .hide()
-            .then(() => setVisible(false));
+        // The native close handler hides the panel and publishes its visibility.
+        void getCurrentWindow().close();
     }, []);
     const updateShortcut = async (combo: string) => {
         await invoke('set_shortcut', { combo });

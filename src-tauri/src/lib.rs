@@ -21,13 +21,28 @@ fn logical_to_physical(logical: u32, scale: f64) -> u32 {
 }
 fn hide_overlay<R: Runtime>(window: &WebviewWindow<R>) {
     if window.hide().is_ok() {
+        #[cfg(target_os = "macos")]
+        if let Err(error) = window
+            .app_handle()
+            .set_activation_policy(tauri::ActivationPolicy::Accessory)
+        {
+            eprintln!("Could not hide Jump Station from the Dock: {error}");
+        }
         let _ = window.emit_to("dashboard", "jump-station:visible", false);
     }
 }
 fn show<R: Runtime>(window: &WebviewWindow<R>) {
     dashboard::position(window);
     #[cfg(target_os = "macos")]
-    let _ = overlay_panel::show_focused(window);
+    {
+        if let Err(error) = window
+            .app_handle()
+            .set_activation_policy(tauri::ActivationPolicy::Regular)
+        {
+            eprintln!("Could not show Jump Station in the Dock: {error}");
+        }
+        let _ = overlay_panel::show_focused(window);
+    }
     #[cfg(not(target_os = "macos"))]
     {
         let _ = window.show();
