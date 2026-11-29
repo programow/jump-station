@@ -173,3 +173,33 @@ select {
         padding: 15px;
     }
 }
+
+.shortcut-setup p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+    max-width: 42ch;
+}
+.shortcut-setup .hotkey-row {
+    padding: 15px;
+    margin: 20px 0;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 10px;
+}
+.hotkey-capture-button {
+    min-width: 72px;
+    padding: 7px 13px;
+    border-radius: 6px;
+    font-family: ui-monospace, monospace;
+    font-size: 15px;
+}
+.hotkey-capture-button--listening {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.hotkey-row .settings-error {
+    flex-basis: 100%;
+    font-size: 13px;
+    line-height: 1.5;
+}

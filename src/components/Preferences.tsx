@@ -18,13 +18,51 @@ import { GoogleAccountsSettings } from './CalendarPanel';
 import { GitHubSettings } from './GitHubSettings';
 import { HotkeyCapture } from './HotkeyCapture';
 
-export function Onboarding({ finish, shortcut }: { finish: () => void; shortcut: string }) {
-    const [step, setStep] = useState<'github' | 'google'>(() =>
-        localStorage.getItem('jump-station:setup-step') === 'google' ? 'google' : 'github',
+type ShortcutProps = {
+    shortcut: string;
+    shortcutError: string | null;
+    updateShortcut: (combo: string) => Promise<void>;
+    defaultShortcut: string;
+};
+
+function ShortcutPicker({
+    shortcut,
+    shortcutError,
+    updateShortcut,
+    defaultShortcut,
+}: ShortcutProps) {
+    return (
+        <HotkeyCapture
+            value={shortcut}
+            defaultCombo={defaultShortcut}
+            label="Open Jump Station"
+            registrationError={shortcutError}
+            onChange={updateShortcut}
+            onReset={() => updateShortcut(defaultShortcut)}
+        />
     );
-    function select(next: 'github' | 'google') {
-        localStorage.setItem('jump-station:setup-step', next);
-        setStep(next);
+}
+const steps = [
+    { id: 'shortcut', label: 'Keyboard shortcut', icon: Command },
+    { id: 'github', label: 'GitHub', icon: GitPullRequest },
+    { id: 'google', label: 'Google Calendar', icon: CalendarDays },
+] as const;
+export const SETUP_STEP_KEY = 'jump-station:onboarding-step';
+export function Onboarding({ finish, ...shortcutProps }: ShortcutProps & { finish: () => void }) {
+    const [index, setIndex] = useState(() =>
+        Math.max(
+            0,
+            steps.findIndex((step) => step.id === localStorage.getItem(SETUP_STEP_KEY)),
+        ),
+    );
+    const step = steps[index] ?? steps[0];
+    const last = index === steps.length - 1;
+    function select(index: number) {
+        const next = steps[index];
+        if (next) {
+            localStorage.setItem(SETUP_STEP_KEY, next.id);
+            setIndex(index);
+        }
     }
     return (
         <div className="welcome">
@@ -34,48 +72,59 @@ export function Onboarding({ finish, shortcut }: { finish: () => void; shortcut:
                 </div>
                 <h1>Set up your workspace</h1>
                 <nav aria-label="Setup steps">
-                    <button
-                        aria-current={step === 'github' ? 'step' : undefined}
-                        onClick={() => select('github')}
-                        type="button"
-                    >
-                        <GitPullRequest size={18} /> GitHub
-                    </button>
-                    <button
-                        aria-current={step === 'google' ? 'step' : undefined}
-                        onClick={() => select('google')}
-                        type="button"
-                    >
-                        <CalendarDays size={18} /> Google Calendar
-                    </button>
+                    {steps.map(({ id, label, icon: Icon }, i) => (
+                        <button
+                            type="button"
+                            key={id}
+                            aria-current={step.id === id ? 'step' : undefined}
+                            onClick={() => select(i)}
+                        >
+                            <Icon size={18} /> {label}
+                        </button>
+                    ))}
                 </nav>
                 <div className="summon-hint">
                     <Command size={15} />
                     <span>
-                        Open Jump Station anywhere <kbd>{formatCombo(shortcut)}</kbd>
+                        {shortcutProps.shortcutError ? (
+                            'Open Jump Station from the menu bar'
+                        ) : (
+                            <>
+                                Open Jump Station anywhere{' '}
+                                <kbd>{formatCombo(shortcutProps.shortcut)}</kbd>
+                            </>
+                        )}
                     </span>
                 </div>
             </aside>
-            <section
-                className="welcome-step"
-                aria-label={step === 'github' ? 'Set up GitHub' : 'Set up Google Calendar'}
-            >
-                <div className="welcome-content" key={step}>
-                    {step === 'github' ? <GitHubSettings /> : <GoogleAccountsSettings />}
+            <section className="welcome-step" aria-label={step.label}>
+                <div className="welcome-content" key={step.id}>
+                    {step.id === 'shortcut' && (
+                        <div className="shortcut-setup">
+                            <h2>Keyboard shortcut</h2>
+                            <p>
+                                Use this shortcut to show or hide Jump Station from any app. Select
+                                the keys to record a different combination.
+                            </p>
+                            <ShortcutPicker {...shortcutProps} />
+                        </div>
+                    )}
+                    {step.id === 'github' && <GitHubSettings />}
+                    {step.id === 'google' && <GoogleAccountsSettings />}
                 </div>
                 <footer className="welcome-actions">
-                    {step === 'google' && (
-                        <button type="button" onClick={() => select('github')}>
+                    {index > 0 && (
+                        <button type="button" onClick={() => select(index - 1)}>
                             <ArrowLeft size={15} /> Back
                         </button>
                     )}
                     <button
                         type="button"
                         className="primary"
-                        onClick={() => (step === 'github' ? select('google') : finish())}
+                        onClick={() => (last ? finish() : select(index + 1))}
                     >
-                        {step === 'github' ? 'Continue' : 'Open Jump Station'}
-                        {step === 'github' ? <ArrowRight size={16} /> : <Check size={16} />}
+                        {last ? 'Open Jump Station' : 'Continue'}{' '}
+                        {last ? <Check size={16} /> : <ArrowRight size={16} />}
                     </button>
                 </footer>
             </section>
@@ -83,17 +132,7 @@ export function Onboarding({ finish, shortcut }: { finish: () => void; shortcut:
     );
 }
 
-export function Preferences({
-    shortcut,
-    shortcutError,
-    updateShortcut,
-    defaultShortcut,
-}: {
-    shortcut: string;
-    shortcutError: string | null;
-    updateShortcut: (combo: string) => Promise<void>;
-    defaultShortcut: string;
-}) {
+export function Preferences(shortcutProps: ShortcutProps) {
     const [interval, setIntervalValue] = useState(String(DEFAULT_LIST_REFRESH_MINUTES));
     const [notice, setNotice] = useState('');
     useEffect(() => {
@@ -103,18 +142,7 @@ export function Preferences({
         <div className="preferences">
             <section>
                 <h2>Overlay</h2>
-                <HotkeyCapture
-                    value={shortcut}
-                    defaultCombo={defaultShortcut}
-                    label="Open Jump Station"
-                    onChange={updateShortcut}
-                    onReset={() => updateShortcut(defaultShortcut)}
-                />
-                {shortcutError && (
-                    <p role="alert" className="panel-error">
-                        {shortcutError}
-                    </p>
-                )}
+                <ShortcutPicker {...shortcutProps} />
                 <form
                     className="refresh-preference"
                     onSubmit={async (event) => {

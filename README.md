@@ -4,7 +4,9 @@ A keyboard-first macOS overlay for your pull requests, meetings, authenticator c
 
 ## First launch
 
-Open **Jump Station.app**. The setup screen detects GitHub CLI and the active GitHub login. If needed, **Install GitHub CLI** downloads a checksum-verified copy into the app’s data directory without administrator access. **Sign in to GitHub** opens the CLI’s browser login through Terminal.
+Open **Jump Station.app**. First choose the shortcut that shows and hides the overlay. The default is **⌘⇧X**. Click the key combination to record a different one. If another app owns the shortcut, you can choose another or open Jump Station from the menu bar.
+
+Next, setup detects GitHub CLI and the active GitHub login. If needed, **Install GitHub CLI** downloads a checksum-verified copy into the app’s data directory without administrator access. **Sign in to GitHub** opens the CLI’s browser login through Terminal.
 
 Select the GitHub organizations you want to follow. There’s one personal workspace, with no checkout or local folder to configure. The selection and ordering apply to Home, My PRs, and Friends’ PRs. An empty selection shows no pull requests. You can also enter an organization name if you're an outside collaborator.
 
@@ -14,7 +16,7 @@ Use **Add Google account** to sign in through your browser. Repeat for additiona
 
 | Shortcut | Action |
 | --- | --- |
-| ⌘⇧Space | Show or hide Jump Station |
+| ⌘⇧X | Show or hide Jump Station |
 | Tab / Shift+Tab | Next / previous page |
 | 1–7 | Open a page directly |
 | W / Shift+W on Home | Next / previous widget |

@@ -3,6 +3,7 @@ import { formatCombo } from '../lib/hotkeys';
 
 interface Props {
     value: string;
+    registrationError?: string | null;
     defaultCombo: string;
     label: string;
     onChange: (combo: string) => Promise<void>;
@@ -31,7 +32,14 @@ function comboFromEvent(e: React.KeyboardEvent<HTMLButtonElement>): string | nul
     return [...mods, e.code].join('+');
 }
 
-export function HotkeyCapture({ value, defaultCombo, label, onChange, onReset }: Props) {
+export function HotkeyCapture({
+    value,
+    defaultCombo,
+    label,
+    onChange,
+    onReset,
+    registrationError,
+}: Props) {
     const [listening, setListening] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -102,7 +110,30 @@ export function HotkeyCapture({ value, defaultCombo, label, onChange, onReset }:
                     Reset
                 </button>
             ) : null}
-            {error ? <span className="settings-error">{error}</span> : null}
+            {registrationError && !listening && (
+                <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                        setBusy(true);
+                        try {
+                            await onChange(value);
+                            setError(null);
+                        } catch (err) {
+                            setError(String(err));
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}
+                >
+                    Retry shortcut
+                </button>
+            )}
+            {(error || registrationError) && (
+                <span role="alert" className="settings-error">
+                    {error || registrationError}
+                </span>
+            )}
         </div>
     );
 }

@@ -7,6 +7,8 @@ mod music;
 mod opener;
 #[cfg(target_os = "macos")]
 mod overlay_panel;
+#[cfg(target_os = "macos")]
+mod shortcut_conflict;
 
 use std::{str::FromStr, sync::Mutex};
 use tauri::menu::{Menu, MenuItem};
@@ -47,8 +49,10 @@ fn set_shortcut(
     if current.as_ref() == Some(&next) {
         return Ok(());
     }
-    app.global_shortcut().register(next).map_err(|err| {
-        format!("Could not register the shortcut. Choose a different combination. ({err})")
+    #[cfg(target_os = "macos")]
+    shortcut_conflict::check(next)?;
+    app.global_shortcut().register(next).map_err(|_| {
+        "This shortcut is unavailable. Record another combination or free it in the app using it and retry.".to_owned()
     })?;
     if let Some(old) = current.replace(next) {
         let _ = app.global_shortcut().unregister(old);

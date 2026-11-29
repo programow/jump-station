@@ -1,7 +1,8 @@
+import { invoke } from '@tauri-apps/api/core';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { setAppState } from './lib/settings';
+import { getAppState, setAppState } from './lib/settings';
 
 const native = vi.hoisted(() => ({
     hide: vi.fn(async () => {}),
@@ -35,8 +36,13 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 afterEach(cleanup);
-it('takes a new user from org setup through Google, remembers completion and reopens settings', async () => {
+it('offers the default shortcut before GitHub and Google, remembers completion and reopens settings', async () => {
     const first = render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Keyboard shortcut' })).toBeVisible();
+    await waitFor(() =>
+        expect(invoke).toHaveBeenCalledWith('set_shortcut', { combo: 'Super+Shift+KeyX' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByRole('button', { name: 'Select organizations' });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByRole('button', { name: 'Connect Google' });
@@ -63,4 +69,22 @@ it('cycles standalone pages and moves keyboard focus into Home widgets', async (
     expect(screen.getByRole('main', { name: 'Pull requests' })).toBeVisible();
     fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
     expect(screen.getByRole('main', { name: 'Home' })).toBeVisible();
+});
+
+it('allows another shortcut when the default is taken and restores it at the next launch', async () => {
+    vi.mocked(invoke).mockRejectedValueOnce(new Error('This shortcut is already in use.'));
+    const first = render(<App />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('already in use');
+    const capture = screen.getByRole('button', { name: 'Change Open Jump Station shortcut' });
+    fireEvent.click(capture);
+    fireEvent.keyDown(capture, { key: 'j', code: 'KeyJ', metaKey: true, shiftKey: true });
+    await waitFor(() => expect(capture).toHaveTextContent('J'));
+    expect(await getAppState('shortcut')).toBe('Super+Shift+KeyJ');
+    expect(screen.queryByRole('alert')).toBeNull();
+    first.unmount();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Keyboard shortcut' });
+    await waitFor(() =>
+        expect(invoke).toHaveBeenLastCalledWith('set_shortcut', { combo: 'Super+Shift+KeyJ' }),
+    );
 });

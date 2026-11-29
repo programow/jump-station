@@ -11,13 +11,13 @@ import {
     getOverlayPages,
 } from './components/CenteredOverlay';
 import { MusicPanel, MusicProvider } from './components/MusicPanel';
-import { Onboarding, Preferences } from './components/Preferences';
+import { Onboarding, Preferences, SETUP_STEP_KEY } from './components/Preferences';
 import { PullRequestsPanel } from './components/PullRequestsPanel';
 import { useGitHubAutoApproval } from './lib/githubApproval';
 import { navigateOverlayItems } from './lib/overlayNavigation';
 import { getAppState, setAppState } from './lib/settings';
 
-const defaultShortcut = 'Super+Shift+Space';
+const defaultShortcut = 'Super+Shift+KeyX';
 function focusTab() {
     requestAnimationFrame(() =>
         document.querySelector<HTMLButtonElement>('.center-nav [aria-pressed="true"]')?.focus(),
@@ -81,7 +81,7 @@ export function App() {
     };
     const finish = async () => {
         await setAppState('onboarded', '1');
-        localStorage.removeItem('jump-station:setup-step');
+        localStorage.removeItem(SETUP_STEP_KEY);
         setSetup(false);
         setSection('home');
         focusTab();
@@ -145,7 +145,10 @@ export function App() {
                             if (event.button === 0) void invoke('start_dashboard_drag');
                         }}
                     />
-                    <Onboarding finish={() => void finish()} shortcut={shortcut} />
+                    <Onboarding
+                        finish={() => void finish()}
+                        {...{ shortcut, shortcutError, updateShortcut, defaultShortcut }}
+                    />
                 </main>
             ) : (
                 (visible || section === 'settings') && (
