@@ -36,6 +36,7 @@ base64 = "0.22"
 uuid = { version = "1", features = ["v4"] }
 keyring = { version = "3", default-features = false, features = ["apple-native", "sync-secret-service", "windows-native"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tauri-plugin-updater = "=2.10.1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"

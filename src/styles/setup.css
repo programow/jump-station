@@ -200,3 +200,40 @@ select {
     font-size: 13px;
     line-height: 1.5;
 }
+
+.update-banner,
+.update-actions {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    flex-wrap: wrap;
+}
+.update-banner,
+.update-toast {
+    margin-bottom: .75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .6rem .85rem;
+    background: var(--panel);
+}
+.update-banner svg {
+    color: var(--accent);
+}
+.update-banner button {
+    margin-left: auto;
+}
+.update-toast {
+    border-color: var(--danger);
+}
+.update-settings {
+    display: grid;
+    gap: .65rem;
+}
+.update-settings small,
+.update-actions output {
+    color: var(--muted);
+    font-size: .85rem;
+}
+.update-settings input {
+    accent-color: var(--accent);
+}

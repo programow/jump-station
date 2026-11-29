@@ -14,9 +14,16 @@ In **Settings → Environments → macos-release**, add the following environmen
 | `APPLE_API_KEY_CONTENT` | Base64-encoded contents of the App Store Connect team API .p8 key |
 | `APPLE_API_KEY_ID` | ID of that API key |
 | `APPLE_API_ISSUER` | Issuer ID for that team API key |
+| `TAURI_SIGNING_PRIVATE_KEY` | Jump Station’s Tauri updater private key, paired with the public key embedded in tauri.conf.json |
 | `GOOGLE_DESKTOP_OAUTH_JSON` | The original desktop client JSON, as JSON text |
 
 The Google secret supplies the build input described in [Calendar setup](google-calendar.md). A distributed desktop OAuth client is recoverable from the binary. Each user authorizes their own Google accounts. Apple signing material is confined to the signing step and excluded from the installer and workflow artifact.
+
+## In-app updates
+
+The release workflow publishes the universal `.app.tar.gz`, its Tauri signature, and `update.json` alongside the installer. The manifest is attached last. Both Mac architectures use the same signed archive. Jump Station checks the latest release at startup and offers **Install & restart** on Home and in Settings. Settings also has a manual check. Versions distributed before the updater was added need one manual installation.
+
+Keep a backup of the updater private key outside the repository. Existing installations verify each update using the public key bundled with their version.
 
 ## Build and download
 

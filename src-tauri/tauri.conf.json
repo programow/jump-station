@@ -48,5 +48,13 @@
     ],
     "category": "Productivity",
     "shortDescription": "Your personal desktop overlay"
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/programow/jump-station/releases/latest/download/update.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDEwMDMyNEFFODA4MzZCODMKUldTRGE0T0FyaVFERUNXU1NEdmJJYmZpY0g0TlFaM0NSQzlyelpxanBDaXdOMkFoR1JKRzlpd3MK"
+    }
   }
 }

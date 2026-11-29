@@ -75,9 +75,15 @@ fn set_shortcut(
     Ok(())
 }
 
+#[tauri::command]
+fn restart_app(app: AppHandle) {
+    app.restart();
+}
+
 pub fn run() {
     let app = tauri::Builder::default()
         .manage(Binding::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -98,6 +104,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             dashboard::start_dashboard_drag,
             set_shortcut,
+            restart_app,
             opener::open_url,
             calendar::list_calendar_accounts,
             calendar::connect_calendar_account,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_CONTENT; do
+for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_CONTENT TAURI_SIGNING_PRIVATE_KEY; do
   if [[ -z "${!name:-}" ]]; then
     echo "Missing signing input $name in the macos-release environment." >&2
     exit 1
@@ -21,8 +21,9 @@ unset APPLE_API_KEY_CONTENT
 
 # Tauri imports the .p12 into its temporary keychain, signs both bundles
 # and obtains and staples the ticket for the inner app.
-bun run tauri bundle --ci --target universal-apple-darwin --bundles app,dmg
-unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD
+bun run tauri bundle --ci --target universal-apple-darwin --bundles app,dmg \
+  --config '{"bundle":{"createUpdaterArtifacts":"v1Compatible"}}'
+unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 
 bundle=src-tauri/target/universal-apple-darwin/release/bundle
 app="$bundle/macos/Jump Station.app"
@@ -55,3 +56,9 @@ spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg
 
 mkdir -p release-output
 cp "$dmg" release-output/Jump-Station-macOS-universal.dmg
+
+# Tauri creates the updater archive from the signed and stapled .app.
+archive="Jump-Station-macOS-universal.app.tar.gz"
+cp "$bundle/macos/Jump Station.app.tar.gz" "release-output/$archive"
+cp "$bundle/macos/Jump Station.app.tar.gz.sig" "release-output/$archive.sig"
+bash scripts/macos-update-manifest.sh "$version" "$archive" > release-output/update.json

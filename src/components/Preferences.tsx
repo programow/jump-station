@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Command, GitPullRequest } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import appIcon from '../../src-tauri/icons/jump-station.svg';
+import type { UseUpdaterReturn } from '../hooks/useUpdater';
 import { formatCombo } from '../lib/hotkeys';
 import {
     DEFAULT_LIST_REFRESH_MINUTES,
@@ -10,6 +11,7 @@ import {
 import { GoogleAccountsSettings } from './CalendarPanel';
 import { GitHubSettings } from './GitHubSettings';
 import { HotkeyCapture } from './HotkeyCapture';
+import { UpdateSettings } from './Updates';
 
 type ShortcutProps = {
     shortcut: string;
@@ -125,7 +127,16 @@ export function Onboarding({ finish, ...shortcutProps }: ShortcutProps & { finis
     );
 }
 
-export function Preferences(shortcutProps: ShortcutProps) {
+export function Preferences({
+    updater,
+    automatic,
+    setAutomatic,
+    ...shortcutProps
+}: ShortcutProps & {
+    updater: UseUpdaterReturn;
+    automatic: boolean;
+    setAutomatic: (enabled: boolean) => void;
+}) {
     const [interval, setIntervalValue] = useState(String(DEFAULT_LIST_REFRESH_MINUTES));
     const [notice, setNotice] = useState('');
     useEffect(() => {
@@ -174,6 +185,7 @@ export function Preferences(shortcutProps: ShortcutProps) {
             <section>
                 <GoogleAccountsSettings />
             </section>
+            <UpdateSettings {...{ updater, automatic, setAutomatic }} />
         </div>
     );
 }

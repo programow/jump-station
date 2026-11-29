@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
+import { ask } from '@tauri-apps/plugin-dialog';
+import { check } from '@tauri-apps/plugin-updater';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -11,6 +13,9 @@ const native = vi.hoisted(() => ({
 }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined) }));
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => native }));
+vi.mock('@tauri-apps/plugin-dialog', () => ({ ask: vi.fn(async () => false) }));
+vi.mock('@tauri-apps/plugin-updater', () => ({ check: vi.fn(async () => null) }));
+vi.mock('@tauri-apps/api/app', () => ({ getVersion: vi.fn(async () => '0.1.1') }));
 vi.mock('./lib/githubApproval', () => ({ useGitHubAutoApproval: () => {} }));
 vi.mock('./components/GitHubSettings', () => ({
     GitHubSettings: () => <button type="button">Select organizations</button>,
@@ -97,4 +102,38 @@ it('allows another shortcut when the default is taken and restores it at the nex
     await waitFor(() =>
         expect(invoke).toHaveBeenLastCalledWith('set_shortcut', { combo: 'Super+Shift+KeyJ' }),
     );
+});
+
+it('lets Settings disable startup checks, check manually, and confirm installation', async () => {
+    await setAppState('onboarded', '1');
+    const first = render(<App />);
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    fireEvent.click(
+        await screen.findByRole('checkbox', { name: 'Check automatically at startup' }),
+    );
+    expect(await getAppState('auto-check-updates')).toBe('0');
+    first.unmount();
+    render(<App />);
+    await screen.findByRole('main', { name: 'Home' });
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(
+        await screen.findByRole('checkbox', { name: 'Check automatically at startup' }),
+    ).not.toBeChecked();
+    expect(check).toHaveBeenCalledTimes(1);
+    const pending = {
+        version: '0.2.0',
+        downloadAndInstall: vi.fn(async () => {}),
+        close: vi.fn(async () => {}),
+    };
+    vi.mocked(check).mockResolvedValueOnce(pending as unknown as Awaited<ReturnType<typeof check>>);
+    fireEvent.click(screen.getByRole('button', { name: 'Check now' }));
+    const install = await screen.findByRole('button', { name: 'Install & restart' });
+    fireEvent.click(install);
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    expect(pending.downloadAndInstall).not.toHaveBeenCalled();
+    vi.mocked(ask).mockResolvedValueOnce(true);
+    fireEvent.click(install);
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('restart_app'));
+    expect(pending.downloadAndInstall).toHaveBeenCalledOnce();
 });

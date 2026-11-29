@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthenticatorPanel } from './components/AuthenticatorPanel';
 import { BluetoothPanel } from './components/BluetoothPanel';
 import { CalendarPanel } from './components/CalendarPanel';
@@ -13,6 +13,8 @@ import {
 import { MusicPanel, MusicProvider } from './components/MusicPanel';
 import { Onboarding, Preferences, SETUP_STEP_KEY } from './components/Preferences';
 import { PullRequestsPanel } from './components/PullRequestsPanel';
+import { UpdateBanner } from './components/Updates';
+import { useUpdater } from './hooks/useUpdater';
 import { useGitHubAutoApproval } from './lib/githubApproval';
 import { navigateOverlayItems } from './lib/overlayNavigation';
 import { getAppState, setAppState } from './lib/settings';
@@ -68,6 +70,28 @@ export function App() {
             void listening.then((stop) => stop());
         };
     }, []);
+    const updater = useUpdater();
+    const { checkForUpdates, status: updateStatus } = updater;
+    const [automatic, setAutomatic] = useState<boolean | null>(null);
+    const checkedAtLaunch = useRef(false);
+    const [updateError, setUpdateError] = useState('');
+    useEffect(() => {
+        void getAppState('auto-check-updates').then((value) => setAutomatic(value !== '0'));
+    }, []);
+    useEffect(() => {
+        if (setup !== false || automatic === null || checkedAtLaunch.current) return;
+        checkedAtLaunch.current = true;
+        if (automatic) void checkForUpdates();
+    }, [setup, automatic, checkForUpdates]);
+    useEffect(() => {
+        if (updateStatus.kind !== 'error') {
+            setUpdateError('');
+            return;
+        }
+        setUpdateError(updateStatus.message);
+        const timer = setTimeout(() => setUpdateError(''), 6000);
+        return () => clearTimeout(timer);
+    }, [updateStatus]);
     const dismiss = useCallback(() => {
         // The native close handler hides the panel and publishes its visibility.
         void getCurrentWindow().close();
@@ -157,6 +181,12 @@ export function App() {
                         select={setSection}
                         dismiss={dismiss}
                     >
+                        {updateError && section !== 'settings' && (
+                            <div className="update-toast" role="alert">
+                                {updateError}
+                            </div>
+                        )}
+                        {section === 'home' && <UpdateBanner {...updater} />}
                         {section === 'home' && (
                             <OverlayHome
                                 select={setSection}
@@ -184,6 +214,12 @@ export function App() {
                         {section === 'bluetooth' && <BluetoothPanel />}
                         {section === 'settings' && (
                             <Preferences
+                                updater={updater}
+                                automatic={automatic ?? true}
+                                setAutomatic={(enabled) => {
+                                    setAutomatic(enabled);
+                                    void setAppState('auto-check-updates', enabled ? '1' : '0');
+                                }}
                                 {...{ shortcut, shortcutError, updateShortcut, defaultShortcut }}
                             />
                         )}
