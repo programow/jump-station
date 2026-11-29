@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 export interface PullRequest {
     url: string;
@@ -63,7 +63,7 @@ export function useGitHubStatus() {
 
 const prefEvent = 'jump-station:github-preferences';
 type Preference = 'orgs' | 'pins' | 'approved' | 'autoApprove';
-const prefKey = (login: string, name: Preference) =>
+const prefKey = (login: string, name: Preference | 'repositories') =>
     `jump-station:github:${login.toLowerCase()}:${name}`;
 export function readGithubPreference(login: string, name: Preference) {
     return strings(localStorage.getItem(prefKey(login, name)));
@@ -91,7 +91,7 @@ export function saveGithubPreference(
     localStorage.setItem(prefKey(login, name), JSON.stringify(next));
     window.dispatchEvent(new Event(prefEvent));
 }
-export function useGitHubList(login: string | null | undefined, name: Preference) {
+function usePreferenceValue(login: string | null | undefined, name: Preference | 'repositories') {
     const key = login ? prefKey(login, name) : null;
     const subscribe = useCallback((changed: () => void) => {
         window.addEventListener(prefEvent, changed);
@@ -102,7 +102,10 @@ export function useGitHubList(login: string | null | undefined, name: Preference
         };
     }, []);
     const read = useCallback(() => (key ? localStorage.getItem(key) : null), [key]);
-    const raw = useSyncExternalStore(subscribe, read);
+    return useSyncExternalStore(subscribe, read);
+}
+export function useGitHubList(login: string | null | undefined, name: Preference) {
+    const raw = usePreferenceValue(login, name);
     const save = (transform: (items: string[]) => string[]) => {
         if (login) saveGithubPreference(login, name, transform);
     };
@@ -120,20 +123,75 @@ function strings(raw: string | null): string[] {
     }
 }
 
-export function selectedPrs(list: PullRequest[], organizations: string[]) {
-    const allowed = new Set(organizations.map((org) => org.toLowerCase()));
-    return list.filter((pr) =>
-        allowed.has((pr.repository.nameWithOwner.split('/')[0] ?? '').toLowerCase()),
+function repositoryFilters(raw: string | null): Map<string, string[]> {
+    const filters = new Map<string, string[]>();
+    if (raw) {
+        try {
+            for (const [org, names] of Object.entries(JSON.parse(raw))) {
+                if (Array.isArray(names))
+                    filters.set(
+                        org,
+                        names.filter((v) => typeof v === 'string'),
+                    );
+            }
+        } catch {
+            /* No saved repository filters. */
+        }
+    }
+    return filters;
+}
+
+export function useRepositoryFilters(login: string | null | undefined) {
+    const raw = usePreferenceValue(login, 'repositories');
+    return useMemo(() => repositoryFilters(raw), [raw]);
+}
+
+export function setRepositoryFilter(login: string, org: string, names: string[] | null) {
+    const key = prefKey(login, 'repositories');
+    const filters = repositoryFilters(localStorage.getItem(key));
+    if (names === null) filters.delete(org.toLowerCase());
+    else filters.set(org.toLowerCase(), [...new Set(names.map((n) => n.toLowerCase()))].sort());
+    localStorage.removeItem(prefKey(login, 'autoApprove'));
+    localStorage.setItem(key, JSON.stringify(Object.fromEntries(filters)));
+    window.dispatchEvent(new Event(prefEvent));
+}
+
+// A bare owner includes future repositories. An explicit list can also be empty.
+export function prSources(orgs: string[], filters: Map<string, string[]>) {
+    return orgs.flatMap(
+        (org) => filters.get(org.toLowerCase())?.map((repo) => `${org}/${repo}`) ?? [org],
     );
 }
 
-export function prsKey(login: string | null | undefined, orgs: string[], since: string | null) {
-    if (!login || !orgs.length) return null;
-    return `github:prs:${login.toLowerCase()}:${orgs
+export function currentPrSources(login: string) {
+    return prSources(
+        readGithubPreference(login, 'orgs'),
+        repositoryFilters(localStorage.getItem(prefKey(login, 'repositories'))),
+    );
+}
+
+export function selectedPrs(list: PullRequest[], sources: string[]) {
+    const allowed = new Set(sources.map((s) => s.toLowerCase()));
+    return list.filter((pr) => {
+        const repo = pr.repository.nameWithOwner.toLowerCase();
+        return allowed.has(repo) || allowed.has(repo.split('/')[0] ?? '');
+    });
+}
+
+export function prsKey(login: string | null | undefined, sources: string[], since: string | null) {
+    if (!login || !sources.length) return null;
+    return `github:prs:${login.toLowerCase()}:${sources
         .map((o) => o.toLowerCase())
         .sort()
         .join(',')}:${since ?? 'mine'}`;
 }
-export function listPullRequests(login: string, organizations: string[], since: string | null) {
-    return invoke<PullRequest[]>('github_pull_requests', { login, organizations, since });
+export function sourceArgs(sources: string[]) {
+    const repositories = sources.filter((s) => s.includes('/'));
+    return {
+        organizations: sources.filter((s) => !s.includes('/')),
+        ...(repositories.length ? { repositories } : {}),
+    };
+}
+export function listPullRequests(login: string, sources: string[], since: string | null) {
+    return invoke<PullRequest[]>('github_pull_requests', { login, ...sourceArgs(sources), since });
 }

@@ -113,6 +113,9 @@ export function CenteredOverlay({
                 <span>
                     <kbd>Enter</kbd> Activate
                 </span>
+                <span>
+                    <kbd>Space</kbd> Play / pause
+                </span>
                 {section === 'home' && (
                     <time>
                         {new Intl.DateTimeFormat(undefined, {

@@ -135,7 +135,7 @@ export function App() {
     }, [visible, setup, pages, section, dismiss]);
     if (setup === null) return null;
     return (
-        <MusicProvider>
+        <MusicProvider shortcutsEnabled={visible && !setup}>
             {setup ? (
                 <main className="setup-window">
                     <div

@@ -103,6 +103,7 @@ pub fn run() {
             github::install_github_cli,
             github::login_github,
             github::github_organizations,
+            github::github_repositories,
             github::github_pull_requests,
             github::approve_github_pr,
         ])

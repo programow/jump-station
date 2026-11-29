@@ -6,7 +6,7 @@
 .gh-settings-header,
 .gh-account,
 .gh-action,
-.gh-orgs li,
+.gh-org-row,
 .gh-orgs label,
 .gh-add {
     display: flex;
@@ -82,7 +82,7 @@
     padding: 0;
     margin: 0;
 }
-.gh-orgs li {
+.gh-org-row {
     padding: .15rem .35rem;
     min-height: 31px;
     border-bottom: 1px solid var(--border);
@@ -109,4 +109,54 @@
     font: inherit;
     font-size: .84rem;
     padding: .4rem .55rem;
+}
+.gh-repo-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    color: var(--muted);
+    background: transparent;
+    font-size: .78rem;
+    padding: .22rem .5rem;
+}
+.gh-repo-toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+.gh-picker {
+    display: grid;
+    gap: .55rem;
+    min-width: 0;
+    margin: .3rem 0 .65rem;
+    padding: .65rem .8rem;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+.gh-settings .gh-repo-search {
+    gap: .4rem;
+    padding: .15rem .45rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    background: var(--bg);
+}
+.gh-repo-search:focus-within {
+    outline: 2px solid var(--accent);
+}
+.gh-repo-search input {
+    width: 100%;
+    min-width: 0;
+    padding: .3rem;
+    border: 0;
+    outline: 0;
+    color: var(--fg);
+    background: transparent;
+    font: inherit;
+}
+.gh-repo-list {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+.gh-repo-list label {
+    min-height: 1.7rem;
+    overflow-wrap: anywhere;
 }

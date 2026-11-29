@@ -12,7 +12,7 @@ Open **Jump Station.app**. First choose the shortcut that shows and hides the ov
 
 Next, setup detects GitHub CLI and the active GitHub login. If needed, **Install GitHub CLI** downloads a checksum-verified copy into the app’s data directory without administrator access. **Sign in to GitHub** opens the CLI’s browser login through Terminal.
 
-Select the GitHub organizations you want to follow. There’s one personal workspace, with no checkout or local folder to configure. The selection and ordering apply to Home, My PRs, and Friends’ PRs. An empty selection shows no pull requests. You can also enter an organization name if you're an outside collaborator.
+Jump Station has one personal workspace. Select the GitHub organizations you want to follow. Each includes all repositories by default. Open **All repos** beside an organization and turn off **Include all repositories** to search for and select individual repositories. You can change these choices in Settings. They apply to Home, My PRs, and Friends’ PRs, including pinned items. You can also enter an organization name if you're an outside collaborator.
 
 Use **Add Google account** to sign in through your browser. Repeat for additional calendars. Setup can be completed without connecting either service. Revisit **Settings** to change organizations, manage Google accounts, set the refresh interval, or change the global shortcut.
 
@@ -26,6 +26,7 @@ Use **Add Google account** to sign in through your browser. Repeat for additiona
 | W / Shift+W on Home | Next / previous widget |
 | Arrow keys | Move between items or actions |
 | Enter | Activate the focused control |
+| Space | Play or pause the current local track, or the selected soundscape when no track is loaded |
 | Esc | Hide the overlay |
 
 The menu bar offers **Open Jump Station** and **Quit Jump Station**. Drag the thin strip above the tabs to move the overlay. The next summon restores its position. Music and soundscapes continue when you switch pages or hide the window.
