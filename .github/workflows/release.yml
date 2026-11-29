@@ -1,0 +1,102 @@
+name: macOS release
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    environment: macos-release
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify release source and version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::Release commit must be on main."; exit 1; }
+          version=$(jq -er .version src-tauri/tauri.conf.json)
+          if [[ "$GITHUB_EVENT_NAME" == release && "$RELEASE_TAG" != "v$version" ]]; then
+            echo "::error::Release tag must match the app version v$version."
+            exit 1
+          fi
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.14
+
+      - name: Install dependencies and both Mac targets
+        run: |
+          bun install --frozen-lockfile
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Check and test
+        run: |
+          bun run lint
+          bun run test
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+      - name: Build universal binary with Calendar support
+        env:
+          GOOGLE_DESKTOP_OAUTH_JSON: ${{ secrets.GOOGLE_DESKTOP_OAUTH_JSON }}
+        run: |
+          set -euo pipefail
+          : "${GOOGLE_DESKTOP_OAUTH_JSON:?Missing Google desktop client in macos-release}"
+          export JUMP_STATION_GOOGLE_OAUTH_CLIENT_FILE
+          JUMP_STATION_GOOGLE_OAUTH_CLIENT_FILE=$(mktemp "$RUNNER_TEMP/jump-google.XXXXXXXX")
+          trap 'rm -f "$JUMP_STATION_GOOGLE_OAUTH_CLIENT_FILE"' EXIT
+          printf '%s' "$GOOGLE_DESKTOP_OAUTH_JSON" > "$JUMP_STATION_GOOGLE_OAUTH_CLIENT_FILE"
+          unset GOOGLE_DESKTOP_OAUTH_JSON
+          bun run tauri build --ci --target universal-apple-darwin --no-bundle -- --locked
+
+      - name: Sign, notarize and verify the app and disk image
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
+        run: bash scripts/sign-macos-release.sh
+
+      - name: Upload verified installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Jump-Station-macOS-universal
+          path: release-output/Jump-Station-*-universal.dmg
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Jump-Station-macOS-universal
+          path: installer
+
+      - name: Attach installer to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" installer/Jump-Station-*-universal.dmg --repo "$GITHUB_REPOSITORY"

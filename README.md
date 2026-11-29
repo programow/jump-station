@@ -26,6 +26,10 @@ Use **Add Google account** to sign in through your browser. Repeat for additiona
 
 The menu bar offers **Open Jump Station** and **Quit Jump Station**. Drag the thin strip above the tabs to move the overlay. The next summon restores its position. Music and soundscapes continue when you switch pages or hide the window.
 
+## macOS distribution
+
+The release workflow produces a signed, notarized DMG for Apple silicon and Intel. See [macOS distribution](docs/macos-release.md) for the build, signing settings, and download instructions.
+
 ## Development
 
 Install Bun, Rust, and the Xcode Command Line Tools on macOS. The installed application handles its own runtime dependencies. The build uses its own app bundle ID, data directory, and Keychain entries.

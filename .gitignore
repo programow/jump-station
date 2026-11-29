@@ -8,3 +8,7 @@ src-tauri/gen/
 .env.*
 *client_secret*.json
 google-oauth-client.json
+release-output/
+*.p12
+*.p8
+*.mobileprovision
