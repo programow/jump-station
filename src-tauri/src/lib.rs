@@ -163,6 +163,11 @@ pub fn run() {
                     "quit" => app.exit(0),
                     _ => {}
                 });
+            #[cfg(target_os = "macos")]
+            tray.icon(tauri::include_image!("./icons/tray.png"))
+                .icon_as_template(true)
+                .build(app)?;
+            #[cfg(not(target_os = "macos"))]
             if let Some(icon) = app.default_window_icon() {
                 tray.icon(icon.clone()).build(app)?;
             } else {

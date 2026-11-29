@@ -1,13 +1,6 @@
-import {
-    ArrowLeft,
-    ArrowRight,
-    CalendarDays,
-    Check,
-    Command,
-    GitPullRequest,
-    Orbit,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Command, GitPullRequest } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import appIcon from '../../src-tauri/icons/jump-station.svg';
 import { formatCombo } from '../lib/hotkeys';
 import {
     DEFAULT_LIST_REFRESH_MINUTES,
@@ -68,7 +61,7 @@ export function Onboarding({ finish, ...shortcutProps }: ShortcutProps & { finis
         <div className="welcome">
             <aside className="welcome-guide">
                 <div className="brand">
-                    <Orbit size={25} /> Jump Station
+                    <img src={appIcon} width={30} height={30} alt="" /> Jump Station
                 </div>
                 <h1>Set up your workspace</h1>
                 <nav aria-label="Setup steps">
