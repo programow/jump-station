@@ -54,4 +54,4 @@ xcrun stapler validate "$dmg"
 spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
 
 mkdir -p release-output
-cp "$dmg" "release-output/Jump-Station-${version}-universal.dmg"
+cp "$dmg" release-output/Jump-Station-macOS-universal.dmg

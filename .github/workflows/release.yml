@@ -78,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Jump-Station-macOS-universal
-          path: release-output/Jump-Station-*-universal.dmg
+          path: release-output/Jump-Station-macOS-universal.dmg
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -99,4 +99,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" installer/Jump-Station-*-universal.dmg --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" installer/Jump-Station-macOS-universal.dmg --repo "$GITHUB_REPOSITORY"

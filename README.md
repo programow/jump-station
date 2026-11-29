@@ -2,6 +2,8 @@
 
 A keyboard-first macOS overlay for your pull requests, meetings, authenticator codes, local music, soundscapes, and Bluetooth devices.
 
+[Download for macOS](https://github.com/programow/jump-station/releases/latest/download/Jump-Station-macOS-universal.dmg) · [Release notes](https://github.com/programow/jump-station/releases/latest)
+
 ## First launch
 
 Open **Jump Station.app**. First choose the shortcut that shows and hides the overlay. The default is **⌘⇧X**. Click the key combination to record a different one. If another app owns the shortcut, you can choose another or open Jump Station from the menu bar.
