@@ -6,6 +6,8 @@ A keyboard-first macOS overlay for your pull requests, meetings, authenticator c
 
 ## First launch
 
+Drag **Jump Station.app** into Applications and open it once. Jump Station then starts automatically when you sign in to your Mac. On macOS 13 and later you can manage it in **System Settings → General → Login Items**.
+
 Open **Jump Station.app**. First choose the shortcut that shows and hides the overlay. The default is **⌘⇧X**. Click the key combination to record a different one. If another app owns the shortcut, you can choose another or open Jump Station from the menu bar.
 
 Next, setup detects GitHub CLI and the active GitHub login. If needed, **Install GitHub CLI** downloads a checksum-verified copy into the app’s data directory without administrator access. **Sign in to GitHub** opens the CLI’s browser login through Terminal.

@@ -115,6 +115,11 @@ pub fn run() {
             {
                 overlay_panel::make_overlay_nonactivating(&window)?;
                 overlay_panel::dismiss_dashboard_on_app_switch(window.clone());
+                unsafe extern "C" {
+                    fn jump_station_register_login_item();
+                }
+                // Called on the main thread after the app bundle has been initialized.
+                unsafe { jump_station_register_login_item() };
             }
             let panel = window.clone();
             window.on_window_event(move |event| match event {
