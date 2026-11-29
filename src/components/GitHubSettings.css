@@ -1,0 +1,112 @@
+.gh-settings {
+    min-width: 0;
+    display: grid;
+    gap: .6rem;
+}
+.gh-settings-header,
+.gh-account,
+.gh-action,
+.gh-orgs li,
+.gh-orgs label,
+.gh-add {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+}
+.gh-settings h3,
+.gh-settings h4,
+.gh-settings p {
+    margin: 0;
+}
+.gh-settings h3 {
+    font-size: 1rem;
+}
+.gh-settings h4 {
+    margin-top: .45rem;
+    font-size: .87rem;
+}
+.gh-settings p {
+    color: var(--muted);
+    font-size: .83rem;
+    line-height: 1.45;
+}
+.gh-settings .panel-error {
+    color: var(--danger);
+    overflow-wrap: anywhere;
+}
+.gh-settings-header > .gh-icon {
+    margin-left: auto;
+}
+.gh-settings-header > svg {
+    color: var(--muted);
+}
+.gh-account {
+    color: var(--muted);
+    font-size: .8rem;
+}
+.gh-account svg {
+    color: #68bc97;
+}
+.gh-action,
+.gh-icon {
+    padding: .4rem .65rem;
+    background: var(--panel);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.gh-action {
+    justify-self: start;
+    font: inherit;
+    font-size: .84rem;
+}
+.gh-icon {
+    display: grid;
+    place-items: center;
+    padding: .28rem;
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+}
+.gh-settings button:hover:enabled {
+    background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+    color: var(--fg);
+}
+.gh-settings button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.gh-orgs {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.gh-orgs li {
+    padding: .15rem .35rem;
+    min-height: 31px;
+    border-bottom: 1px solid var(--border);
+}
+.gh-orgs label {
+    flex: 1;
+    min-width: 0;
+    font-size: .86rem;
+    cursor: pointer;
+}
+.gh-orgs input {
+    accent-color: var(--accent);
+}
+.gh-add input {
+    min-width: 0;
+    flex: 1;
+}
+.gh-add input,
+.pr-toolbar select {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    font-size: .84rem;
+    padding: .4rem .55rem;
+}

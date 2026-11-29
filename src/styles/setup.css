@@ -1,0 +1,175 @@
+.setup-window {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+}
+.setup-window .center-drag-strip {
+    flex: none;
+}
+.welcome {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(205px, .74fr) minmax(0, 1.55fr);
+    min-height: 0;
+}
+.welcome-guide {
+    background: var(--panel);
+    padding: clamp(24px, 4vw, 58px);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+}
+.brand,
+.summon-hint,
+.welcome nav button,
+.welcome-actions button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.brand {
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -.02em;
+}
+.brand svg {
+    color: var(--accent);
+}
+.welcome h1 {
+    font-size: clamp(24px, 3vw, 39px);
+    line-height: 1.12;
+    letter-spacing: -.045em;
+    margin: clamp(32px, 10vh, 100px) 0 28px;
+    max-width: 9em;
+}
+.welcome nav {
+    display: grid;
+    gap: 5px;
+}
+.welcome nav button {
+    text-align: left;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    padding: 10px;
+    color: var(--muted);
+}
+.welcome nav button[aria-current="step"] {
+    background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+    color: var(--fg);
+}
+.welcome nav button[aria-current="step"] svg {
+    color: var(--accent);
+}
+.summon-hint {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: auto;
+    padding-top: 20px;
+}
+.summon-hint kbd {
+    display: block;
+    margin-top: 4px;
+}
+.welcome-step {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: clamp(20px, 4vw, 56px);
+    overflow: auto;
+}
+.welcome-content {
+    width: 100%;
+    max-width: 680px;
+    margin: auto;
+}
+.welcome-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 30px;
+}
+.welcome-actions button {
+    border-radius: 7px;
+    padding: 8px 14px;
+}
+.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #091421;
+    font-weight: 650;
+}
+.primary:hover {
+    background: color-mix(in srgb, var(--accent) 85%, white);
+}
+.preferences {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+    width: min(100%, 860px);
+    margin: 0 auto;
+}
+.preferences > section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: clamp(15px, 2vw, 24px);
+}
+.preferences h2,
+.welcome-step h2 {
+    font-size: 18px;
+    margin: 0 0 14px;
+    letter-spacing: -.025em;
+}
+.hotkey-row,
+.refresh-preference,
+.refresh-preference div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.hotkey-row,
+.refresh-preference {
+    justify-content: space-between;
+    padding: 9px 0;
+}
+.hotkey-row {
+    border-bottom: 1px solid var(--border);
+}
+.hotkey-label,
+.refresh-preference label {
+    font-size: 14px;
+}
+.refresh-preference input {
+    width: 72px;
+}
+input,
+select {
+    font: inherit;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px;
+}
+.refresh-preference span,
+.refresh-preference output {
+    color: var(--muted);
+    font-size: 13px;
+}
+.settings-error {
+    color: var(--danger);
+}
+@media (max-height: 530px) {
+    .welcome h1 {
+        margin: 20px 0 12px;
+    }
+    .welcome-step {
+        padding: 15px;
+    }
+}

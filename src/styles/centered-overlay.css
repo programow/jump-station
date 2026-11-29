@@ -1,0 +1,449 @@
+.center-overlay {
+    --surface: color-mix(in srgb, var(--panel) 94%, var(--accent));
+    --line: color-mix(in srgb, var(--border) 86%, var(--accent));
+    --dashboard-gutter: clamp(16px, 2.5vw, 32px);
+    --widget-gap: clamp(12px, calc(4vh - 10px), 22px);
+    --widget-inset: clamp(14px, 1.5vw, 20px);
+    box-sizing: border-box;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--fg);
+}
+.center-toolbar,
+.center-nav,
+.center-keys,
+.home-widget > header {
+    display: flex;
+    align-items: center;
+}
+.center-drag-strip {
+    height: 8px;
+    cursor: grab;
+    background: var(--panel);
+    user-select: none;
+    -webkit-user-select: none;
+}
+.center-drag-strip:active {
+    cursor: grabbing;
+}
+.center-toolbar {
+    min-width: 0;
+    gap: 6px;
+    padding: 0 10px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+}
+.center-toolbar > .center-close {
+    flex: none;
+}
+.center-close,
+.home-widget > header button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+}
+.center-nav {
+    flex: 1;
+    container: overlay-navigation / inline-size;
+    min-width: 0;
+    padding: 0;
+    gap: 3px;
+    overflow-x: auto;
+}
+.center-nav button {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 9px 8px;
+    background: transparent;
+    font-size: 13px;
+}
+.center-nav button[aria-pressed="true"] {
+    color: var(--fg);
+    border-bottom-color: var(--accent);
+    background: linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--accent) 9%, transparent),
+        transparent 85%
+    );
+}
+.center-nav button[aria-pressed="true"] svg {
+    color: var(--accent);
+}
+.center-nav button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+}
+.center-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--widget-gap) var(--dashboard-gutter);
+    overflow: auto;
+}
+.center-main > .panel-content {
+    width: 100%;
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow-y: auto;
+}
+.center-home {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: max-content minmax(140px, 1fr) minmax(155px, 1fr);
+    gap: var(--widget-gap);
+}
+.home-widget {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.home-widget > header {
+    flex: none;
+    justify-content: space-between;
+    padding: clamp(7px, 1.4vh, 12px) var(--widget-inset);
+    border-bottom: 1px solid var(--border);
+}
+.home-widget-actions,
+.home-widget-tools {
+    display: flex;
+    align-items: center;
+}
+.home-widget > header h2 {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+.home-widget > header h2 svg {
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+}
+.widget-authenticator {
+    grid-column: 1 / -1;
+    background: var(--surface);
+}
+.widget-prs {
+    grid-row: 2 / 4;
+}
+.widget-authenticator > header {
+    border: 0;
+    padding-bottom: 1px;
+}
+.home-codes {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 8px var(--widget-inset) var(--widget-inset);
+    gap: clamp(8px, 1vw, 14px);
+}
+.home-codes li {
+    min-width: 0;
+}
+.home-codes button {
+    position: relative;
+    width: 100%;
+    display: grid;
+    min-height: 75px;
+    align-content: center;
+    gap: 7px;
+    padding: 10px 12px 13px;
+    text-align: left;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    overflow: hidden;
+}
+.home-codes button:hover {
+    border-color: var(--accent);
+}
+.home-codes button span,
+.home-pr-text strong,
+.home-pr-text small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.home-codes button span {
+    color: var(--muted);
+    font-size: 12px;
+}
+.home-codes button strong {
+    color: var(--fg);
+    font: 600 clamp(14px, 2.15vw, 23px) / 1.2 ui-monospace, monospace;
+    letter-spacing: -.045em;
+    white-space: nowrap;
+}
+.home-codes progress {
+    appearance: none;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border: 0;
+    background: var(--border);
+}
+.home-codes progress::-webkit-progress-bar {
+    background: var(--border);
+}
+.home-codes progress::-webkit-progress-value {
+    background: var(--accent);
+}
+.home-prs {
+    overflow: auto;
+}
+.home-prs ul {
+    padding: 2px var(--widget-inset);
+    margin: 0;
+    list-style: none;
+}
+.home-prs li + li {
+    border-top: 1px solid var(--border);
+}
+.home-prs li {
+    display: flex;
+    align-items: center;
+}
+.home-prs li .home-pr-open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 12px 7px;
+    color: var(--fg);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    text-align: left;
+}
+.home-prs li button:focus-visible,
+.home-prs li button:hover {
+    background: var(--surface);
+}
+.home-pr-mark {
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    width: 27px;
+    height: 29px;
+    flex-shrink: 0;
+    color: var(--muted);
+    background: var(--bg);
+}
+.home-pr-text {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 3px;
+}
+.home-pr-text strong {
+    font-size: 13px;
+    font-weight: 550;
+}
+.home-pr-text small {
+    font-size: 11px;
+    color: var(--muted);
+}
+.widget-music > .music-panel {
+    width: auto;
+    flex: 1;
+    border: 0;
+}
+.widget-music .music-bar {
+    order: -1;
+    padding: 13px;
+    border-top: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+}
+.widget-music .music-folder {
+    flex-shrink: 0;
+}
+.center-keys {
+    flex-wrap: wrap;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    padding: 8px 20px;
+    color: var(--muted);
+    font-size: 11px;
+}
+.center-keys span {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+.center-keys time,
+.center-keys span:last-child {
+    margin-left: auto;
+}
+.center-keys time + span:last-child {
+    margin-left: 0;
+}
+.center-keys kbd {
+    display: inline-block;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 4px;
+    font: 11px ui-monospace, monospace;
+}
+@media (max-width: 740px) {
+    .center-main {
+        padding: 12px;
+    }
+    .center-home {
+        display: flex;
+        flex-direction: column;
+        flex: none;
+    }
+    .home-widget {
+        flex: none;
+    }
+    .home-prs,
+    .widget-music .music-folders {
+        max-height: 240px;
+    }
+    .home-codes {
+        grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+    }
+}
+.center-nav kbd {
+    font: 10px ui-monospace, monospace;
+    color: var(--muted);
+    opacity: 0.8;
+    padding-left: 3px;
+}
+.widget-music .music-bar {
+    background: radial-gradient(
+            ellipse at 0% 0%,
+            color-mix(in srgb, var(--accent) 17%, transparent),
+            transparent 75%
+        ), var(--surface);
+    gap: 10px;
+    padding: 17px 14px 14px;
+}
+.widget-music .music-bar-meta {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 9px;
+    align-content: center;
+}
+.home-record {
+    grid-row: span 2;
+    align-self: center;
+    color: var(--accent);
+    stroke-width: 1.15;
+}
+.widget-music .music-bar-title {
+    align-self: end;
+    font-size: 14px;
+}
+.widget-music .music-bar-controls button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+}
+.widget-music .music-bar-controls .music-bar-play {
+    background: var(--accent);
+    color: #0f1620;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+}
+.widget-music .panel-actions {
+    justify-content: space-between;
+    padding: 6px 12px;
+}
+.widget-music .panel-actions span {
+    color: var(--muted);
+    font-size: .8rem;
+}
+.widget-music .panel-actions button {
+    border: 0;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+}
+@container overlay-navigation (max-width: 970px) {
+    .center-nav kbd {
+        display: none;
+    }
+}
+@container overlay-navigation (max-width: 830px) {
+    .center-nav button {
+        padding-inline: 5px;
+        gap: 4px;
+    }
+}
+@container overlay-navigation (max-width: 745px) {
+    .center-nav button[aria-pressed="false"] > span {
+        display: none;
+    }
+    .center-nav button {
+        padding-inline: 9px;
+    }
+}
+
+.center-overlay .pr-owner-badge {
+    display: inline-block;
+    flex: 0 1 auto;
+    max-width: 16ch;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.home-pr-ownership {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+.home-widget:focus-within {
+    border-color: var(--accent);
+}
+/* WebKit can omit :focus-visible when W or an arrow moves focus in the floating panel. */
+.home-widget :is(button, a, input, textarea, select):focus,
+.center-main :is(button, a, input, textarea, select):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
