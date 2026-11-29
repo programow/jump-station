@@ -29,7 +29,8 @@ app="$bundle/macos/Jump Station.app"
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
 dmg="$bundle/dmg/Jump Station_${version}_universal.dmg"
 
-/usr/bin/lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/jump-station"
+executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+/usr/bin/lipo "$app/Contents/MacOS/$executable" -verify_arch arm64 x86_64
 verify_signer() {
   /usr/bin/codesign --verify --strict --verbose=2 "$1"
   /usr/bin/codesign --display --verbose=4 "$1" 2>&1 | grep -Fx "Authority=$APPLE_SIGNING_IDENTITY" >/dev/null
