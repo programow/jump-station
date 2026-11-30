@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
     checkGitHub,
+    currentPrSources,
     readGithubPreference,
     saveGithubPreference,
     setRepositoryFilter,
@@ -42,6 +43,7 @@ it('installs and connects GitHub, then offers member and outside-collaborator or
             return;
         }
         if (command === 'github_organizations') return ['acme', 'other'];
+        if (command === 'github_repositories') return ['web'];
         throw new Error(command);
     });
     await checkGitHub(true);
@@ -49,16 +51,31 @@ it('installs and connects GitHub, then offers member and outside-collaborator or
     fireEvent.click(screen.getByRole('button', { name: 'Install GitHub CLI' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sign in to GitHub' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: 'acme' }));
+    expect(screen.getByRole('searchbox', { name: 'Search repositories in acme' })).toHaveFocus();
     fireEvent.change(screen.getByLabelText('GitHub organization name'), {
         target: { value: 'Outside' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('searchbox', { name: 'Search repositories in Outside' })).toHaveFocus();
+    expect(currentPrSources('sample')).toEqual([]);
     expect(readGithubPreference('sample', 'orgs')).toEqual(['acme', 'Outside']);
     expect(screen.getByLabelText('other')).not.toBeChecked();
     fireEvent.click(screen.getByLabelText('Move Outside up'));
     expect(readGithubPreference('sample', 'orgs')).toEqual(['Outside', 'acme']);
     fireEvent.click(screen.getByLabelText('acme'));
     expect(readGithubPreference('sample', 'orgs')).toEqual(['Outside']);
+});
+
+it('keeps saved picks and treats organizations without a saved repository list as empty', () => {
+    localStorage.setItem(
+        'jump-station:github:existing:orgs',
+        JSON.stringify(['Acme', 'Empty', 'Default']),
+    );
+    localStorage.setItem(
+        'jump-station:github:existing:repositories',
+        JSON.stringify({ acme: ['web', 'sdk'], empty: [] }),
+    );
+    expect(currentPrSources('existing')).toEqual(['Acme/web', 'Acme/sdk']);
 });
 
 it('scopes Mine, Friends and Home including pins and refreshes after organization changes', async () => {
@@ -76,6 +93,12 @@ it('scopes Mine, Friends and Home including pins and refreshes after organizatio
     act(() => {
         saveGithubPreference('reader', 'pins', () => [pr('Second', 2).url]);
         saveGithubPreference('reader', 'orgs', () => ['FIRST']);
+    });
+    await screen.findByText(/Choose repositories in Settings/);
+    expect(invoke).not.toHaveBeenCalledWith('github_pull_requests', expect.anything());
+    act(() => {
+        setRepositoryFilter('reader', 'FIRST', null);
+        setRepositoryFilter('reader', 'second', null);
     });
     const item = await screen.findByText('First change');
     expect(screen.queryByText('Second change')).toBeNull();
@@ -120,13 +143,8 @@ it('searches the whole repository catalog and restores the account’s choices',
     await checkGitHub(true);
     saveGithubPreference(login, 'orgs', () => [org]);
     const view = render(<GitHubSettings />);
-    const open = () =>
-        fireEvent.click(screen.getByRole('button', { name: 'Choose repositories for Acme' }));
-    open();
-    const all = screen.getByLabelText('Include all repositories');
-    expect(all).toBeChecked();
-    expect(invoke).not.toHaveBeenCalledWith('github_repositories', expect.anything());
-    fireEvent.click(all);
+    expect(screen.getByRole('searchbox')).toBeVisible();
+    expect(currentPrSources(login)).toEqual([]);
     await screen.findByRole('button', { name: 'Show more repositories' });
     expect(invoke).toHaveBeenCalledWith('github_repositories', { login, owner: org });
     expect(screen.queryByLabelText('Zebra-API')).toBeNull();
@@ -136,13 +154,22 @@ it('searches the whole repository catalog and restores the account’s choices',
     render(<GitHubSettings />);
     await screen.findByLabelText('Outside');
     expect(screen.getByText('1 selected')).toBeVisible();
-    open();
     expect(screen.getByRole('searchbox')).toHaveValue('');
     fireEvent.click(screen.getByRole('button', { name: 'Show more repositories' }));
     expect(screen.getByLabelText('Zebra-API')).toBeChecked();
     expect(screen.getByLabelText('project-1')).not.toBeChecked();
-    fireEvent.click(screen.getByLabelText('Include all repositories'));
+    fireEvent.click(screen.getByRole('button', { name: 'Follow all repositories' }));
     expect(screen.getByText('All repos')).toBeVisible();
+    expect(currentPrSources(login)).toEqual([org]);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zebra' } });
+    expect(screen.getByLabelText('Zebra-API')).toBeChecked();
+    fireEvent.click(screen.getByLabelText('Zebra-API'));
+    expect(currentPrSources(login)).toHaveLength(repoNames.length);
+    expect(currentPrSources(login)).not.toContain('Acme/zebra-api');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.getByRole('searchbox')).toBeVisible();
+    expect(currentPrSources(login)).toEqual([]);
 });
 
 it('applies exact repository choices across Mine, Friends, Home and pins alongside whole organizations', async () => {
@@ -160,6 +187,7 @@ it('applies exact repository choices across Mine, Friends, Home and pins alongsi
     });
     await checkGitHub(true);
     saveGithubPreference(login, 'orgs', () => ['Acme', 'Second']);
+    setRepositoryFilter(login, 'Second', null);
     saveGithubPreference(login, 'autoApprove', () => ['acme,second']);
     saveGithubPreference(login, 'pins', () => [other.url]);
     setRepositoryFilter(login, 'acme', ['WEB']);
