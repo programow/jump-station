@@ -160,3 +160,18 @@
     min-height: 1.7rem;
     overflow-wrap: anywhere;
 }
+
+.gh-repo-actions {
+    display: flex;
+    gap: .8rem;
+}
+.gh-repo-actions:empty {
+    display: none;
+}
+.gh-repo-actions button {
+    padding: .15rem .25rem;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: .78rem;
+}

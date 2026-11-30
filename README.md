@@ -12,7 +12,7 @@ Open **Jump Station.app**. First choose the shortcut that shows and hides the ov
 
 Next, setup detects GitHub CLI and the active GitHub login. If needed, **Install GitHub CLI** downloads a checksum-verified copy into the app’s data directory without administrator access. **Sign in to GitHub** opens the CLI’s browser login through Terminal.
 
-Jump Station has one personal workspace. Select the GitHub organizations you want to follow. Each includes all repositories by default. Open **All repos** beside an organization and turn off **Include all repositories** to search for and select individual repositories. You can change these choices in Settings. They apply to Home, My PRs, and Friends’ PRs, including pinned items. You can also enter an organization name if you're an outside collaborator.
+Jump Station has one personal workspace. Select the GitHub organizations you want to follow. Selecting an organization opens a searchable list. Check the repositories whose pull requests you want to see, or choose **Follow all repositories** to include current and future repositories. You can change these choices in Settings. They apply to Home, My PRs, and Friends’ PRs, including pinned items. You can also enter an organization name if you're an outside collaborator.
 
 Use **Add Google account** to sign in through your browser. Repeat for additional calendars. Setup can be completed without connecting either service. Revisit **Settings** to change organizations, manage Google accounts, set the refresh interval, or change the global shortcut.
 

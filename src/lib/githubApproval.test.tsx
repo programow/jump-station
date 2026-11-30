@@ -1,6 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { checkGitHub, readGithubPreference, saveGithubPreference } from './github';
+import {
+    checkGitHub,
+    readGithubPreference,
+    saveGithubPreference,
+    setRepositoryFilter,
+} from './github';
 import { useGitHubAutoApproval } from './githubApproval';
 
 const invoke = vi.hoisted(() => vi.fn());
@@ -45,10 +50,15 @@ it('only approves eligible scoped PRs after opt-in and cancels stale searches', 
     });
     await checkGitHub(true);
     saveGithubPreference('reviewer', 'orgs', () => ['co']);
+    // The previous release could save owner-wide consent without any repository picks.
+    saveGithubPreference('reviewer', 'autoApprove', () => ['co']);
     const { unmount } = renderHook(useGitHubAutoApproval);
     await act(() => vi.advanceTimersByTimeAsync(10000));
     expect(invoke).not.toHaveBeenCalledWith('github_pull_requests', expect.anything());
-    act(() => saveGithubPreference('reviewer', 'autoApprove', () => ['co']));
+    act(() => {
+        setRepositoryFilter('reviewer', 'co', null);
+        saveGithubPreference('reviewer', 'autoApprove', () => ['co']);
+    });
     await act(() => vi.advanceTimersByTimeAsync(3000));
     expect(invoke.mock.calls.filter(([c]) => c === 'approve_github_pr')).toEqual([
         [

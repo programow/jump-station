@@ -123,12 +123,14 @@ function strings(raw: string | null): string[] {
     }
 }
 
-function repositoryFilters(raw: string | null): Map<string, string[]> {
-    const filters = new Map<string, string[]>();
+// Missing entries have no picks. Only an explicit null follows the entire organization.
+function repositoryFilters(raw: string | null) {
+    const filters = new Map<string, string[] | null>();
     if (raw) {
         try {
             for (const [org, names] of Object.entries(JSON.parse(raw))) {
-                if (Array.isArray(names))
+                if (names === null) filters.set(org, null);
+                else if (Array.isArray(names))
                     filters.set(
                         org,
                         names.filter((v) => typeof v === 'string'),
@@ -149,18 +151,20 @@ export function useRepositoryFilters(login: string | null | undefined) {
 export function setRepositoryFilter(login: string, org: string, names: string[] | null) {
     const key = prefKey(login, 'repositories');
     const filters = repositoryFilters(localStorage.getItem(key));
-    if (names === null) filters.delete(org.toLowerCase());
-    else filters.set(org.toLowerCase(), [...new Set(names.map((n) => n.toLowerCase()))].sort());
+    filters.set(
+        org.toLowerCase(),
+        names === null ? null : [...new Set(names.map((n) => n.toLowerCase()))].sort(),
+    );
     localStorage.removeItem(prefKey(login, 'autoApprove'));
     localStorage.setItem(key, JSON.stringify(Object.fromEntries(filters)));
     window.dispatchEvent(new Event(prefEvent));
 }
 
-// A bare owner includes future repositories. An explicit list can also be empty.
-export function prSources(orgs: string[], filters: Map<string, string[]>) {
-    return orgs.flatMap(
-        (org) => filters.get(org.toLowerCase())?.map((repo) => `${org}/${repo}`) ?? [org],
-    );
+export function prSources(orgs: string[], filters: Map<string, string[] | null>) {
+    return orgs.flatMap((org) => {
+        const selected = filters.get(org.toLowerCase());
+        return selected === null ? [org] : (selected ?? []).map((repo) => `${org}/${repo}`);
+    });
 }
 
 export function currentPrSources(login: string) {
