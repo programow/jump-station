@@ -195,7 +195,19 @@ export function AuthenticatorPanel({
             ) : accounts === null ? (
                 <p>Loading accounts…</p>
             ) : accounts.length === 0 ? (
-                <p className="panel-empty">No accounts yet.</p>
+                preview ? (
+                    <button
+                        type="button"
+                        className="home-auth-import"
+                        disabled={busy}
+                        onClick={() => void action(importImages)}
+                    >
+                        <Import size={16} aria-hidden="true" />
+                        Import QR images
+                    </button>
+                ) : (
+                    <p className="panel-empty">No accounts yet.</p>
+                )
             ) : preview ? (
                 <ul className="home-codes">
                     {accounts.slice(0, 5).map((account) => {

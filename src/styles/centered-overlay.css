@@ -156,6 +156,15 @@
     border: 0;
     padding-bottom: 1px;
 }
+.home-auth-import {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 8px var(--widget-inset) var(--widget-inset);
+}
+.home-auth-import svg {
+    color: var(--accent);
+}
 .home-codes {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

@@ -44,6 +44,47 @@ it('imports selected screenshots, reports multi-page progress and displays the s
     expect(screen.getByText(/Google export pages: 1 of 2/)).toBeInTheDocument();
 });
 
+it('imports QR images by keyboard from empty Home and replaces the button with codes', async () => {
+    const user = userEvent.setup();
+    const paths = ['page-1.png', 'page-2.jpg'];
+    vi.mocked(open).mockResolvedValue(paths);
+    vi.mocked(invoke)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce({ added: 1, duplicates: 0, parts: [] })
+        .mockResolvedValueOnce([{ id: 'one', label: 'Example', code: '012345', expires: null }]);
+    render(<AuthenticatorPanel preview />);
+    const button = await screen.findByRole('button', { name: 'Import QR images' });
+    await user.tab();
+    expect(button).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(open).toHaveBeenCalledWith(
+        expect.objectContaining({
+            multiple: true,
+            filters: [{ name: 'QR screenshots', extensions: ['png', 'jpg', 'jpeg'] }],
+        }),
+    );
+    expect(invoke).toHaveBeenCalledWith('authenticator_import', { paths });
+    expect(await screen.findByRole('button', { name: 'Copy code for Example' })).toHaveTextContent(
+        '012 345',
+    );
+    expect(invoke).toHaveBeenLastCalledWith('authenticator_codes', { limit: 5 });
+    expect(screen.queryByRole('button', { name: 'Import QR images' })).toBeNull();
+});
+
+it('keeps the Home import available after cancellation or an unreadable QR', async () => {
+    const user = userEvent.setup();
+    vi.mocked(open).mockResolvedValueOnce(null).mockResolvedValueOnce(['angled.jpg']);
+    vi.mocked(invoke).mockResolvedValueOnce([]).mockRejectedValueOnce('Unreadable QR.');
+    render(<AuthenticatorPanel preview />);
+    const button = await screen.findByRole('button', { name: 'Import QR images' });
+    await user.click(button);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('status')).toBeNull();
+    await user.click(button);
+    expect(await screen.findByRole('status')).toHaveTextContent('Unreadable QR.');
+    expect(button).toBeEnabled();
+});
+
 it('copies the centered code and edits the account label through its actions', async () => {
     const user = userEvent.setup();
     vi.mocked(invoke).mockResolvedValue([
