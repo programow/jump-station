@@ -1,6 +1,6 @@
 [package]
 name = "jump-station"
-version = "0.1.4"
+version = "0.1.5"
 description = "Jump Station desktop overlay"
 authors = ["programow"]
 edition = "2021"
