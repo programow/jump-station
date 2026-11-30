@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
     checkGitHub,
@@ -129,6 +130,30 @@ it('scopes Mine, Friends and Home including pins and refreshes after organizatio
         ).toBe(2),
     );
 });
+
+it.each([true, false])(
+    'copies a PR link without opening or dismissing the overlay (compact=%s)',
+    async (compact) => {
+        const user = userEvent.setup();
+        const item = pr('Example', 42);
+        invoke.mockImplementation(async (command) => {
+            if (command === 'github_status') return { installed: true, login: 'copy-test' };
+            if (command === 'github_pull_requests') return [item];
+            throw new Error(command);
+        });
+        saveGithubPreference('copy-test', 'orgs', () => ['Example']);
+        setRepositoryFilter('copy-test', 'Example', ['web']);
+        await checkGitHub(true);
+        const dismiss = vi.fn();
+        render(<PullRequestsPanel compact={compact} onOpenPr={dismiss} />);
+        const copy = await screen.findByRole('button', { name: 'Copy link to PR #42' });
+        await user.click(copy);
+        expect(await navigator.clipboard.readText()).toBe(item.url);
+        expect(copy).toHaveAttribute('title', 'Copied');
+        expect(invoke).not.toHaveBeenCalledWith('open_url', expect.anything());
+        expect(dismiss).not.toHaveBeenCalled();
+    },
+);
 
 it('searches the whole repository catalog and restores the account’s choices', async () => {
     const login = 'repo-picker';

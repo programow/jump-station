@@ -42,7 +42,7 @@ When you close the overlay on macOS, its Dock icon disappears. Jump Station keep
 
 ## macOS distribution
 
-Jump Station checks for updates at startup. When Home offers **Install & restart**, select it to apply the signed update. **Settings → Updates** shows your version, lets you check manually, and remembers whether to check at startup.
+Jump Station checks for updates at startup. When Home offers **Install & restart**, select it to apply the signed update. **Settings → Version** shows the installed version. Choose **Check for updates** to check manually, then **Install & restart** when an update is available.
 
 The release workflow produces a signed, notarized DMG for Apple silicon and Intel. See [macOS distribution](docs/macos-release.md) for the build, signing settings, and download instructions.
 

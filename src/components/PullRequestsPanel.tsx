@@ -200,6 +200,21 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
         </>
     );
 
+    function copyLinkButton(pr: PullRequest) {
+        const isCopied = copied === pr.url;
+        return (
+            <button
+                type="button"
+                className={`pr-icon-action${isCopied ? ' is-copied' : ''}`}
+                title={isCopied ? 'Copied' : 'Copy link'}
+                aria-label={`Copy link to PR #${pr.number}`}
+                onClick={() => void copy(pr.url)}
+            >
+                {isCopied ? <Check size={15} /> : <Link2 size={15} />}
+            </button>
+        );
+    }
+
     if (compact) {
         const ordered = [
             ...pinned,
@@ -238,6 +253,7 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
                                         </span>
                                         {pr.isDraft && <small className="pr-draft">Draft</small>}
                                     </button>
+                                    {copyLinkButton(pr)}
                                 </li>
                             );
                         })}
@@ -251,7 +267,6 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
         const [org = '', repo = ''] = pr.repository.nameWithOwner.split('/');
         const isPinned = pins.includes(pr.url);
         const done = approved.includes(pr.url);
-        const isCopied = copied === pr.url;
         const Icon = pr.isDraft ? GitPullRequestDraft : GitPullRequest;
         return (
             <li key={pr.url} className="pr-item">
@@ -276,15 +291,7 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
                     {pr.isDraft && <span className="pr-draft">Draft</span>}
                 </div>
                 <div className="pr-row-actions">
-                    <button
-                        type="button"
-                        className={`pr-icon-action${isCopied ? ' is-copied' : ''}`}
-                        title={isCopied ? 'Copied' : 'Copy link'}
-                        aria-label={`Copy link to PR #${pr.number}`}
-                        onClick={() => void copy(pr.url)}
-                    >
-                        {isCopied ? <Check size={15} /> : <Link2 size={15} />}
-                    </button>
+                    {copyLinkButton(pr)}
                     {friends ? (
                         <button
                             type="button"

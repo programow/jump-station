@@ -127,8 +127,12 @@ it('lets Settings disable startup checks, check manually, and confirm installati
         close: vi.fn(async () => {}),
     };
     vi.mocked(check).mockResolvedValueOnce(pending as unknown as Awaited<ReturnType<typeof check>>);
-    fireEvent.click(screen.getByRole('button', { name: 'Check now' }));
+    const version = within(screen.getByRole('region', { name: 'Version' }));
+    expect(await version.findByText('Installed version: 0.1.1')).toBeVisible();
+    const manualCheck = version.getByRole('button', { name: 'Check for updates' });
+    fireEvent.click(manualCheck);
     const install = await screen.findByRole('button', { name: 'Install & restart' });
+    expect(manualCheck).toBeEnabled();
     fireEvent.click(install);
     await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
     expect(pending.downloadAndInstall).not.toHaveBeenCalled();

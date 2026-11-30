@@ -144,6 +144,7 @@ export function Preferences({
     }, []);
     return (
         <div className="preferences">
+            <UpdateSettings {...{ updater, automatic, setAutomatic }} />
             <section>
                 <h2>Overlay</h2>
                 <ShortcutPicker {...shortcutProps} />
@@ -185,7 +186,6 @@ export function Preferences({
             <section>
                 <GoogleAccountsSettings />
             </section>
-            <UpdateSettings {...{ updater, automatic, setAutomatic }} />
         </div>
     );
 }
