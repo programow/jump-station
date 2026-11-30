@@ -223,9 +223,74 @@ fn owner_valid(owner: &str) -> bool {
         && !owner.ends_with('-')
 }
 
-fn search_args(owners: &[String], since: Option<&str>) -> Result<Vec<String>, String> {
-    if owners.is_empty() || !owners.iter().all(|o| owner_valid(o)) {
+#[tauri::command]
+pub async fn github_repositories(
+    app: AppHandle,
+    login: String,
+    owner: String,
+) -> Result<Vec<String>, String> {
+    if !owner_valid(&owner) {
         return Err("Choose a valid GitHub organization.".into());
+    }
+    let gh = require_gh(&app)?;
+    let token = account_token(&gh, &login).await?;
+    let query = "query($owner: String!, $endCursor: String) {
+        repositoryOwner(login: $owner) { repositories(first: 100, after: $endCursor, ownerAffiliations: [OWNER], orderBy: {field: NAME, direction: ASC}) {
+            nodes { name } pageInfo { hasNextPage endCursor }
+        } }
+    }";
+    let rows = checked(
+        run(
+            &gh,
+            &[
+                "api",
+                "graphql",
+                "--paginate",
+                "-f",
+                &format!("query={query}"),
+                "-f",
+                &format!("owner={owner}"),
+                "--jq",
+                ".data.repositoryOwner.repositories.nodes[].name",
+            ],
+            Some(&token),
+        )
+        .await?,
+    )?;
+    Ok(String::from_utf8(rows)
+        .map_err(|e| e.to_string())?
+        .lines()
+        .map(str::to_owned)
+        .collect())
+}
+
+fn repo_valid(repository: &str) -> bool {
+    repository.split_once('/').is_some_and(|(owner, repo)| {
+        owner_valid(owner)
+            && !repo.is_empty()
+            && repo != "."
+            && repo != ".."
+            && repo
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    })
+}
+
+fn search_args(
+    sources: &[String],
+    by_repo: bool,
+    since: Option<&str>,
+) -> Result<Vec<String>, String> {
+    if sources.is_empty()
+        || !sources.iter().all(|s| {
+            if by_repo {
+                repo_valid(s)
+            } else {
+                owner_valid(s)
+            }
+        })
+    {
+        return Err("Choose a valid GitHub organization or repository.".into());
     }
     let mut args = [
         "search",
@@ -237,7 +302,8 @@ fn search_args(owners: &[String], since: Option<&str>) -> Result<Vec<String>, St
     ]
     .map(String::from)
     .to_vec();
-    args.extend(owners.iter().map(|owner| format!("--owner={owner}")));
+    let qualifier = if by_repo { "--repo" } else { "--owner" };
+    args.extend(sources.iter().map(|s| format!("{qualifier}={s}")));
     if let Some(since) = since {
         chrono::NaiveDate::parse_from_str(since, "%Y-%m-%d").map_err(|_| "Invalid date.")?;
         args.extend([
@@ -251,40 +317,50 @@ fn search_args(owners: &[String], since: Option<&str>) -> Result<Vec<String>, St
     Ok(args)
 }
 
-fn safe_pr_url(url: &str) -> bool {
-    let Some(path) = url.strip_prefix("https://github.com/") else {
-        return false;
-    };
-    let parts: Vec<_> = path.split('/').collect();
-    matches!(parts.as_slice(), [owner, repo, "pull", n] if owner_valid(owner) && !repo.is_empty() && *repo != "." && *repo != ".." && repo.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)) && n.parse::<u64>().is_ok_and(|n| n > 0))
+fn pr_repository(url: &str) -> Option<&str> {
+    let (repo, number) = url
+        .strip_prefix("https://github.com/")?
+        .rsplit_once("/pull/")?;
+    (repo_valid(repo) && number.parse::<u64>().is_ok_and(|n| n > 0)).then_some(repo)
+}
+
+fn in_scope(repo: &str, organizations: &[String], repositories: &[String]) -> bool {
+    repo.split_once('/')
+        .is_some_and(|(owner, _)| organizations.iter().any(|o| o.eq_ignore_ascii_case(owner)))
+        || repositories.iter().any(|r| r.eq_ignore_ascii_case(repo))
 }
 
 #[tauri::command]
 pub async fn github_pull_requests(
     app: AppHandle,
     organizations: Vec<String>,
+    repositories: Option<Vec<String>>,
     login: String,
     since: Option<String>,
 ) -> Result<Vec<PullRequest>, String> {
-    if organizations.is_empty() {
+    let repositories = repositories.unwrap_or_default();
+    if organizations.is_empty() && repositories.is_empty() {
         return Ok(vec![]);
     }
     let gh = require_gh(&app)?;
     let token = account_token(&gh, &login).await?;
     let mut list = vec![];
-    // Keep GitHub's search qualifier count and query length bounded, independently of repo count.
-    for owners in organizations.chunks(4) {
-        let args = search_args(owners, since.as_deref())?;
+    // Batch owner and repository qualifiers separately so each search uses one scope.
+    for (sources, by_repo) in organizations
+        .chunks(4)
+        .map(|s| (s, false))
+        .chain(repositories.chunks(4).map(|s| (s, true)))
+    {
+        let args = search_args(sources, by_repo, since.as_deref())?;
         let args: Vec<_> = args.iter().map(String::as_str).collect();
         let mut rows: Vec<PullRequest> =
             serde_json::from_slice(&checked(run(&gh, &args, Some(&token)).await?)?)
                 .map_err(|e| e.to_string())?;
         rows.retain(|p| {
-            safe_pr_url(&p.url)
-                && p.repository
-                    .name_with_owner
-                    .split_once('/')
-                    .is_some_and(|(owner, _)| owners.iter().any(|o| o.eq_ignore_ascii_case(owner)))
+            pr_repository(&p.url).is_some_and(|repo| {
+                repo.eq_ignore_ascii_case(&p.repository.name_with_owner)
+                    && in_scope(repo, &organizations, &repositories)
+            })
         });
         list.extend(rows);
     }
@@ -298,14 +374,16 @@ pub async fn approve_github_pr(
     url: String,
     login: String,
     organizations: Vec<String>,
+    repositories: Option<Vec<String>>,
 ) -> Result<bool, String> {
-    if !safe_pr_url(&url)
-        || !url
-            .strip_prefix("https://github.com/")
-            .and_then(|p| p.split('/').next())
-            .is_some_and(|owner| organizations.iter().any(|o| o.eq_ignore_ascii_case(owner)))
-    {
-        return Err("Choose a pull request from a selected organization.".into());
+    if !pr_repository(&url).is_some_and(|repo| {
+        in_scope(
+            repo,
+            &organizations,
+            repositories.as_deref().unwrap_or_default(),
+        )
+    }) {
+        return Err("Choose a pull request from your selected repositories.".into());
     }
     let gh = require_gh(&app)?;
     let token = account_token(&gh, &login).await?;
@@ -359,7 +437,7 @@ mod tests {
     fn requests_always_scope_both_views_to_the_selected_owners() {
         let owners = ["acme".into(), "example-co".into()];
         for since in [None, Some("2026-10-01")] {
-            let args = search_args(&owners, since).unwrap();
+            let args = search_args(&owners, false, since).unwrap();
             assert!(
                 args.contains(&"--owner=acme".into())
                     && args.contains(&"--owner=example-co".into())
@@ -370,13 +448,32 @@ mod tests {
                 "--author=@me".into()
             }));
         }
-        assert!(search_args(&[], None).is_err());
-        assert!(search_args(&["foo --repo=other".into()], None).is_err());
-        assert!(search_args(&owners, Some("2026-13-99")).is_err());
+        assert!(search_args(&[], false, None).is_err());
+        assert!(search_args(&["foo --repo=other".into()], false, None).is_err());
+        assert!(search_args(&owners, false, Some("2026-13-99")).is_err());
     }
     #[test]
+    fn selected_repositories_are_exact_search_and_review_scopes() {
+        let owners = ["entire-org".into()];
+        let repos = ["acme/app".into(), "acme/service".into()];
+        for since in [None, Some("2026-10-01")] {
+            let args = search_args(&repos, true, since).unwrap();
+            assert!(args.contains(&"--repo=acme/app".into()));
+            assert!(args.contains(&"--repo=acme/service".into()));
+            assert!(!args.iter().any(|arg| arg.starts_with("--owner")));
+        }
+        for invalid in ["unqualified", "acme/..", "acme/two/parts", "--owner=x/app"] {
+            assert!(search_args(&[invalid.into()], true, None).is_err());
+        }
+        assert!(in_scope("ACME/App", &owners, &repos));
+        assert!(in_scope("Entire-Org/new", &owners, &repos));
+        assert!(!in_scope("acme/app-v2", &owners, &repos));
+        assert!(!in_scope("another/app", &owners, &repos));
+    }
+
+    #[test]
     fn only_real_pr_urls_can_open_or_receive_reviews() {
-        assert!(safe_pr_url("https://github.com/Sample-org/my.repo/pull/15"));
+        assert!(pr_repository("https://github.com/Sample-org/my.repo/pull/15").is_some());
         for bad in [
             "https://github.com/Org/../pull/1",
             "https://github.com/x/repo/issues/3",
@@ -384,7 +481,7 @@ mod tests {
             "https://github.com/x/y/pull/0",
             "https://github.com/x/y/pull/1?q=hi",
         ] {
-            assert!(!safe_pr_url(bad));
+            assert!(pr_repository(bad).is_none());
         }
     }
 }

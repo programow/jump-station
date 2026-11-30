@@ -3,20 +3,31 @@ import {
     ArrowDown,
     ArrowUp,
     Check,
+    ChevronDown,
     Download,
     ExternalLink,
     GitPullRequest,
     Plus,
     RefreshCw,
+    Search,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { checkGitHub, useGitHubList, useGitHubStatus } from '../lib/github';
+import {
+    checkGitHub,
+    setRepositoryFilter,
+    useGitHubList,
+    useGitHubStatus,
+    useRepositoryFilters,
+} from '../lib/github';
+import { useCachedList } from '../lib/listCache';
 import './GitHubSettings.css';
 
 export function GitHubSettings() {
     const { status, error: statusError } = useGitHubStatus();
     const login = status?.login;
     const [orgs, save] = useGitHubList(login, 'orgs');
+    const filters = useRepositoryFilters(login);
+    const [expanded, setExpanded] = useState('');
     const [names, setNames] = useState<string[]>([]);
     const [custom, setCustom] = useState('');
     const [busy, setBusy] = useState('');
@@ -167,7 +178,7 @@ export function GitHubSettings() {
             ) : (
                 <>
                     <h4>Organizations</h4>
-                    <p>Include pull requests from these organizations in your workspace.</p>
+                    <p>Choose organizations, then pick which repositories to follow.</p>
                     {orgError && (
                         <p role="alert" className="panel-error">
                             {orgError}
@@ -176,37 +187,63 @@ export function GitHubSettings() {
                     <ul className="gh-orgs">
                         {[...orgs, ...unselected].map((name) => {
                             const index = orgs.indexOf(name);
+                            const selected = filters.get(name.toLowerCase());
+                            const open = expanded === name && index >= 0;
                             return (
                                 <li key={name.toLowerCase()}>
-                                    <label>
-                                        <input
-                                            type="checkbox"
-                                            checked={index >= 0}
-                                            onChange={() => toggle(name)}
-                                        />{' '}
-                                        {name}
-                                    </label>
-                                    {index >= 0 && orgs.length > 1 && (
-                                        <>
+                                    <div className="gh-org-row">
+                                        <label>
+                                            <input
+                                                type="checkbox"
+                                                checked={index >= 0}
+                                                onChange={() => toggle(name)}
+                                            />{' '}
+                                            {name}
+                                        </label>
+                                        {index >= 0 && (
                                             <button
                                                 type="button"
-                                                className="gh-icon"
-                                                aria-label={`Move ${name} up`}
-                                                disabled={!index}
-                                                onClick={() => move(name, -1)}
+                                                className="gh-repo-toggle"
+                                                aria-expanded={open}
+                                                aria-label={`Choose repositories for ${name}`}
+                                                onClick={() => setExpanded(open ? '' : name)}
                                             >
-                                                <ArrowUp size={14} />
+                                                {selected
+                                                    ? `${selected.length} selected`
+                                                    : 'All repos'}{' '}
+                                                <ChevronDown size={14} />
                                             </button>
-                                            <button
-                                                type="button"
-                                                className="gh-icon"
-                                                aria-label={`Move ${name} down`}
-                                                disabled={index === orgs.length - 1}
-                                                onClick={() => move(name, 1)}
-                                            >
-                                                <ArrowDown size={14} />
-                                            </button>
-                                        </>
+                                        )}
+                                        {index >= 0 && orgs.length > 1 && (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    className="gh-icon"
+                                                    aria-label={`Move ${name} up`}
+                                                    disabled={!index}
+                                                    onClick={() => move(name, -1)}
+                                                >
+                                                    <ArrowUp size={14} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="gh-icon"
+                                                    aria-label={`Move ${name} down`}
+                                                    disabled={index === orgs.length - 1}
+                                                    onClick={() => move(name, 1)}
+                                                >
+                                                    <ArrowDown size={14} />
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
+                                    {open && (
+                                        <RepositoryPicker
+                                            key={`${login}/${name}`}
+                                            login={login}
+                                            owner={name}
+                                            selected={selected}
+                                        />
                                     )}
                                 </li>
                             );
@@ -227,5 +264,100 @@ export function GitHubSettings() {
                 </>
             )}
         </section>
+    );
+}
+
+function RepositoryPicker({
+    login,
+    owner,
+    selected,
+}: { login: string; owner: string; selected: string[] | undefined }) {
+    const [query, setQuery] = useState('');
+    const [limit, setLimit] = useState(50);
+    const { data, loading, error, refresh } = useCachedList<string[]>(
+        selected ? `github:repos:${login.toLowerCase()}:${owner.toLowerCase()}` : null,
+        () => invoke('github_repositories', { login, owner }),
+    );
+    const checked = new Set(selected);
+    const names = new Map((selected ?? []).map((name) => [name, name]));
+    for (const name of data ?? []) names.set(name.toLowerCase(), name);
+    const search = query.trim().toLowerCase();
+    const matches = [...names.values()]
+        .filter((name) => name.toLowerCase().includes(search))
+        .sort((a, b) => a.localeCompare(b));
+    return (
+        <fieldset className="gh-picker" aria-label={`Repositories for ${owner}`}>
+            <label>
+                <input
+                    type="checkbox"
+                    checked={!selected}
+                    onChange={(e) =>
+                        setRepositoryFilter(login, owner, e.target.checked ? null : [])
+                    }
+                />{' '}
+                Include all repositories
+            </label>
+            {selected && (
+                <>
+                    <label className="gh-repo-search">
+                        <Search size={15} aria-hidden="true" />
+                        <input
+                            type="search"
+                            aria-label={`Search repositories in ${owner}`}
+                            placeholder="Find a repository…"
+                            value={query}
+                            onChange={(e) => {
+                                setQuery(e.target.value);
+                                setLimit(50);
+                            }}
+                        />
+                    </label>
+                    {error && (
+                        <p role="alert" className="panel-error">
+                            {error}{' '}
+                            <button type="button" onClick={() => void refresh()}>
+                                Retry
+                            </button>
+                        </p>
+                    )}
+                    {loading && <output>Loading repositories…</output>}
+                    <div className="gh-repo-list">
+                        {matches.slice(0, limit).map((name) => {
+                            const key = name.toLowerCase();
+                            return (
+                                <label key={key}>
+                                    <input
+                                        type="checkbox"
+                                        checked={checked.has(key)}
+                                        onChange={(e) =>
+                                            setRepositoryFilter(
+                                                login,
+                                                owner,
+                                                e.target.checked
+                                                    ? [...selected, key]
+                                                    : selected.filter((r) => r !== key),
+                                            )
+                                        }
+                                    />
+                                    {name}
+                                </label>
+                            );
+                        })}
+                        {matches.length > limit && (
+                            <button
+                                className="gh-action"
+                                type="button"
+                                onClick={() => setLimit(limit + 50)}
+                            >
+                                Show more repositories
+                            </button>
+                        )}
+                    </div>
+                    {!matches.length && !error && !loading && (
+                        <p>{query ? 'No matching repositories.' : 'No repositories available.'}</p>
+                    )}
+                </>
+            )}
+        </fieldset>
     );
 }

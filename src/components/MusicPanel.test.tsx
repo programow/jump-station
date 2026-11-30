@@ -1,4 +1,4 @@
-import { render as renderView, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as renderView, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,6 +27,15 @@ vi.mock('../lib/music', () => ({
         return dot > 0 ? f.name.slice(0, dot) : f.name;
     },
     queueFromIndex: (files: { name: string; path: string }[], i: number) => files.slice(i),
+}));
+
+const sound = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
+vi.mock('../lib/soundscapeAudio', () => ({
+    SoundscapeAudio: class {
+        start = sound.start;
+        stop = sound.stop;
+        dispose() {}
+    },
 }));
 
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
@@ -145,4 +154,64 @@ describe('MusicPanel', () => {
         await userEvent.click(remove);
         expect(music.removeMusicFolder).toHaveBeenCalledWith('/library/Coding');
     });
+});
+
+it('uses Space for the loaded track across pages and leaves text entry and dialogs alone', async () => {
+    const song = { name: 'Night Drive.mp3', path: '/tracks/Night Drive.mp3' };
+    vi.mocked(music.getMusicFolders).mockResolvedValue(['/tracks']);
+    vi.mocked(music.listMusicFiles).mockResolvedValue([song]);
+    const view = renderView(
+        <MusicProvider shortcutsEnabled>
+            <MusicPanel />
+        </MusicProvider>,
+    );
+    const audio = view.container.querySelector('audio');
+    if (!audio) throw new Error('Expected the shared audio element');
+    let paused = true;
+    vi.spyOn(audio, 'paused', 'get').mockImplementation(() => paused);
+    const play = vi.spyOn(audio, 'play').mockImplementation(async () => {
+        paused = false;
+    });
+    const pause = vi.spyOn(audio, 'pause').mockImplementation(() => {
+        paused = true;
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Local music' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'tracks' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Night Drive' }));
+    expect(play).toHaveBeenCalledOnce();
+    const search = <input aria-label="Search repositories" />;
+    view.rerender(<MusicProvider shortcutsEnabled>{search}</MusicProvider>);
+    expect(fireEvent.keyDown(document.body, { key: ' ' })).toBe(false);
+    expect(pause).toHaveBeenCalledOnce();
+    fireEvent.keyDown(document.body, { key: ' ', repeat: true });
+    fireEvent.keyDown(document.body, { key: ' ', shiftKey: true });
+    await userEvent.type(screen.getByRole('textbox'), 'a b');
+    expect(screen.getByRole('textbox')).toHaveValue('a b');
+    view.rerender(
+        <MusicProvider shortcutsEnabled>
+            <dialog open>Rename</dialog>
+        </MusicProvider>,
+    );
+    expect(fireEvent.keyDown(document.body, { key: ' ' })).toBe(true);
+    view.rerender(<MusicProvider shortcutsEnabled={false}>{search}</MusicProvider>);
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(play).toHaveBeenCalledOnce();
+    view.rerender(<MusicProvider shortcutsEnabled>{search}</MusicProvider>);
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(play).toHaveBeenCalledTimes(2);
+});
+
+it('uses Space for the selected soundscape when no local track is loaded', async () => {
+    renderView(
+        <MusicProvider shortcutsEnabled>
+            <MusicPanel compact />
+        </MusicProvider>,
+    );
+    await waitFor(() =>
+        expect(screen.getByRole('slider', { name: 'Soundscape volume' })).toBeEnabled(),
+    );
+    await userEvent.keyboard('[Space]');
+    await waitFor(() => expect(sound.start).toHaveBeenCalledOnce());
+    await userEvent.keyboard('[Space]');
+    expect(sound.stop).toHaveBeenCalledOnce();
 });

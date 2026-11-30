@@ -66,6 +66,8 @@ jobs:
 
       - name: Sign, notarize and verify the app and disk image
         env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -74,11 +76,15 @@ jobs:
           APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
         run: bash scripts/sign-macos-release.sh
 
-      - name: Upload verified installer
+      - name: Upload verified installer and signed update
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Jump-Station-macOS-universal
-          path: release-output/Jump-Station-macOS-universal.dmg
+          path: |
+            release-output/Jump-Station-macOS-universal.dmg
+            release-output/Jump-Station-macOS-universal.app.tar.gz
+            release-output/Jump-Station-macOS-universal.app.tar.gz.sig
+            release-output/update.json
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -95,8 +101,11 @@ jobs:
           name: Jump-Station-macOS-universal
           path: installer
 
-      - name: Attach installer to the published release
+      - name: Attach installer, signed update, then the update manifest
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" installer/Jump-Station-macOS-universal.dmg --repo "$GITHUB_REPOSITORY"
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" installer/Jump-Station-macOS-universal.{dmg,app.tar.gz,app.tar.gz.sig} --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" installer/update.json --clobber --repo "$GITHUB_REPOSITORY"

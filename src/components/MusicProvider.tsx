@@ -26,7 +26,7 @@ interface CurrentTrack {
     index: number;
 }
 
-function usePlayback() {
+function usePlayback(shortcutsEnabled: boolean) {
     const soundscape = useSoundscape();
     const audio = useRef<HTMLAudioElement>(null);
     const [current, setCurrent] = useState<CurrentTrack | null>(null);
@@ -62,6 +62,50 @@ function usePlayback() {
             if (err.name !== 'AbortError') setError(err.message);
         });
     }, []);
+
+    const togglePlayback = useCallback(() => {
+        if (audio.current?.paused) play();
+        else audio.current?.pause();
+    }, [play]);
+
+    const {
+        ready,
+        state: { playing, pending },
+        dispatch,
+    } = soundscape;
+    useEffect(() => {
+        if (!shortcutsEnabled) return;
+        function onSpace(event: KeyboardEvent) {
+            if (
+                event.key !== ' ' ||
+                event.defaultPrevented ||
+                event.isComposing ||
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey
+            )
+                return;
+            const target = event.target instanceof Element ? event.target : document.activeElement;
+            if (
+                document.querySelector(
+                    'dialog[open], [role="dialog"], [role="menu"], [role="listbox"]',
+                ) ||
+                target?.closest(
+                    'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="checkbox"], .hotkey-capture-button--listening',
+                )
+            )
+                return;
+            const useTrack = current && !target?.closest('.soundscape-play');
+            if (!useTrack && !ready) return;
+            event.preventDefault();
+            if (event.repeat) return;
+            if (useTrack) togglePlayback();
+            else dispatch({ kind: playing || pending ? 'pause' : 'play' });
+        }
+        window.addEventListener('keydown', onSpace);
+        return () => window.removeEventListener('keydown', onSpace);
+    }, [shortcutsEnabled, current, ready, playing, pending, dispatch, togglePlayback]);
 
     useEffect(() => {
         const element = audio.current;
@@ -147,10 +191,7 @@ function usePlayback() {
             setError(null);
             setCurrent(null);
         },
-        togglePlayback() {
-            if (audio.current?.paused) play();
-            else audio.current?.pause();
-        },
+        togglePlayback,
     };
 }
 
@@ -163,8 +204,11 @@ export function useMusic() {
 }
 
 /** The window stays mounted when hidden. Navigation only replaces the controls. */
-export function MusicProvider({ children }: { children: ReactNode }) {
-    const player = usePlayback();
+export function MusicProvider({
+    children,
+    shortcutsEnabled = false,
+}: { children: ReactNode; shortcutsEnabled?: boolean }) {
+    const player = usePlayback(shortcutsEnabled);
     return (
         <Playback.Provider value={player}>
             {children}

@@ -17,11 +17,14 @@ import {
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import {
     type PullRequest,
+    currentPrSources,
     listPullRequests,
+    prSources,
     prsKey,
     selectedPrs,
     useGitHubList,
     useGitHubStatus,
+    useRepositoryFilters,
 } from '../lib/github';
 import { approvalScope, approvePr } from '../lib/githubApproval';
 import { useCachedList } from '../lib/listCache';
@@ -73,7 +76,8 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
     const [pins, savePins] = useGitHubList(login, 'pins');
     const [approved] = useGitHubList(login, 'approved');
     const [consent, saveConsent] = useGitHubList(login, 'autoApprove');
-    const scope = approvalScope(orgs);
+    const sources = prSources(orgs, useRepositoryFilters(login));
+    const scope = approvalScope(sources);
     const [friends, setFriends] = useState(false);
     const [days, setDays] = useState(2);
     const [actionError, setActionError] = useState('');
@@ -87,11 +91,11 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
         !compact && friends
             ? new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
             : null;
-    const key = prsKey(login, orgs, since);
+    const key = prsKey(login, sources, since);
     const { data, loading, error, refresh } = useCachedList(key, () =>
-        listPullRequests(login ?? '', orgs, since),
+        listPullRequests(login ?? '', sources, since),
     );
-    const visible = selectedPrs(data ?? [], orgs);
+    const visible = selectedPrs(data ?? [], sources);
     const pinned = friends ? [] : pins.flatMap((url) => visible.find((p) => p.url === url) ?? []);
     const grouped = group(
         visible.filter((pr) => friends || !pins.includes(pr.url)),
@@ -136,7 +140,8 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
         setActionError('');
         try {
             for (const pr of batch) {
-                await approvePr(login, orgs, pr.url);
+                if (approvalScope(currentPrSources(login)) !== scope) break;
+                await approvePr(login, sources, pr.url);
             }
         } catch (err) {
             setActionError(String(err));
@@ -166,13 +171,15 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
           ? 'Connect GitHub in Settings to see pull requests.'
           : !orgs.length
             ? 'Choose GitHub organizations in Settings to see pull requests.'
-            : loading && !data
-              ? 'Loading pull requests…'
-              : !error && !visible.length
-                ? friends
-                    ? `No new open pull requests in the last ${days} ${days === 1 ? 'day' : 'days'}.`
-                    : 'You have no open pull requests in these organizations.'
-                : '';
+            : !sources.length
+              ? 'Choose repositories in Settings to see pull requests.'
+              : loading && !data
+                ? 'Loading pull requests…'
+                : !error && !visible.length
+                  ? friends
+                      ? `No new open pull requests in the last ${days} ${days === 1 ? 'day' : 'days'}.`
+                      : 'You have no open pull requests in your selected repositories.'
+                  : '';
     const feedback = (
         <>
             {errorMessage && (
@@ -183,7 +190,7 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
             {empty && (
                 <div className="panel-empty">
                     {empty}{' '}
-                    {status && (!login || !orgs.length) && onOpenSettings && (
+                    {status && (!login || !sources.length) && onOpenSettings && (
                         <button type="button" onClick={onOpenSettings}>
                             Open Settings
                         </button>
@@ -340,7 +347,7 @@ export function PullRequestsPanel({ compact = false, onOpenPr, onOpenSettings }:
                     {friends && scope && (
                         <label
                             className="pr-auto"
-                            title={`Automatically approve open, non-draft PRs created since yesterday in ${orgs.join(', ')}`}
+                            title={`Automatically approve open, non-draft PRs created since yesterday in ${sources.join(', ')}`}
                         >
                             <input
                                 type="checkbox"

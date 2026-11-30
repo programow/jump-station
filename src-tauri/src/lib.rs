@@ -21,13 +21,28 @@ fn logical_to_physical(logical: u32, scale: f64) -> u32 {
 }
 fn hide_overlay<R: Runtime>(window: &WebviewWindow<R>) {
     if window.hide().is_ok() {
+        #[cfg(target_os = "macos")]
+        if let Err(error) = window
+            .app_handle()
+            .set_activation_policy(tauri::ActivationPolicy::Accessory)
+        {
+            eprintln!("Could not hide Jump Station from the Dock: {error}");
+        }
         let _ = window.emit_to("dashboard", "jump-station:visible", false);
     }
 }
 fn show<R: Runtime>(window: &WebviewWindow<R>) {
     dashboard::position(window);
     #[cfg(target_os = "macos")]
-    let _ = overlay_panel::show_focused(window);
+    {
+        if let Err(error) = window
+            .app_handle()
+            .set_activation_policy(tauri::ActivationPolicy::Regular)
+        {
+            eprintln!("Could not show Jump Station in the Dock: {error}");
+        }
+        let _ = overlay_panel::show_focused(window);
+    }
     #[cfg(not(target_os = "macos"))]
     {
         let _ = window.show();
@@ -60,9 +75,15 @@ fn set_shortcut(
     Ok(())
 }
 
+#[tauri::command]
+fn restart_app(app: AppHandle) {
+    app.restart();
+}
+
 pub fn run() {
     let app = tauri::Builder::default()
         .manage(Binding::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -83,6 +104,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             dashboard::start_dashboard_drag,
             set_shortcut,
+            restart_app,
             opener::open_url,
             calendar::list_calendar_accounts,
             calendar::connect_calendar_account,
@@ -103,6 +125,7 @@ pub fn run() {
             github::install_github_cli,
             github::login_github,
             github::github_organizations,
+            github::github_repositories,
             github::github_pull_requests,
             github::approve_github_pr,
         ])
@@ -147,6 +170,11 @@ pub fn run() {
                     "quit" => app.exit(0),
                     _ => {}
                 });
+            #[cfg(target_os = "macos")]
+            tray.icon(tauri::include_image!("./icons/tray.png"))
+                .icon_as_template(true)
+                .build(app)?;
+            #[cfg(not(target_os = "macos"))]
             if let Some(icon) = app.default_window_icon() {
                 tray.icon(icon.clone()).build(app)?;
             } else {
