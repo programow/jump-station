@@ -58,7 +58,7 @@ export function UpdateSettings({
     useEffect(() => {
         void getVersion()
             .then(setVersion)
-            .catch(() => {});
+            .catch(() => setVersion('unavailable'));
     }, []);
     const { status, checkForUpdates, installAndRestart } = updater;
     const busy = ['checking', 'downloading', 'installing'].includes(status.kind);
@@ -75,8 +75,9 @@ export function UpdateSettings({
         }
     }
     return (
-        <section className="update-settings">
-            <h2>Updates {version && <small>v{version}</small>}</h2>
+        <section className="update-settings" aria-labelledby="version-heading">
+            <h2 id="version-heading">Version</h2>
+            <span>Installed version: {version || '…'}</span>
             <label>
                 <input
                     type="checkbox"
@@ -86,15 +87,14 @@ export function UpdateSettings({
                 Check automatically at startup
             </label>
             <div className="update-actions">
-                {status.kind === 'available' ? (
+                {status.kind === 'available' && (
                     <button type="button" onClick={() => void install()}>
                         Install &amp; restart
                     </button>
-                ) : (
-                    <button type="button" disabled={busy} onClick={() => void checkForUpdates()}>
-                        Check now
-                    </button>
                 )}
+                <button type="button" disabled={busy} onClick={() => void checkForUpdates()}>
+                    Check for updates
+                </button>
                 <output>{updateMessage(status)}</output>
             </div>
         </section>

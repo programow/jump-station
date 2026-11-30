@@ -229,7 +229,6 @@ select {
     display: grid;
     gap: .65rem;
 }
-.update-settings small,
 .update-actions output {
     color: var(--muted);
     font-size: .85rem;
