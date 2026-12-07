@@ -38,6 +38,7 @@
   },
   "bundle": {
     "active": true,
+    "macOS": { "entitlements": "Entitlements.plist" },
     "targets": ["app", "dmg"],
     "icon": [
       "icons/32x32.png",

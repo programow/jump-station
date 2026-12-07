@@ -20,6 +20,8 @@ fn logical_to_physical(logical: u32, scale: f64) -> u32 {
     (f64::from(logical) * scale).round() as u32
 }
 fn hide_overlay<R: Runtime>(window: &WebviewWindow<R>) {
+    #[cfg(target_os = "macos")]
+    authenticator::scanner::cancel();
     if window.hide().is_ok() {
         #[cfg(target_os = "macos")]
         if let Err(error) = window
@@ -113,6 +115,7 @@ pub fn run() {
             calendar::open_calendar_url,
             authenticator::authenticator_codes,
             authenticator::authenticator_import,
+            authenticator::authenticator_scan_camera,
             authenticator::authenticator_rename,
             authenticator::authenticator_remove,
             authenticator::authenticator_move,

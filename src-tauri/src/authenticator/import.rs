@@ -170,9 +170,10 @@ pub(super) fn decode_image(bytes: &[u8]) -> Result<Page, String> {
         .map_err(|_| "Could not read the screenshot.")?
         .into_luma8();
     let (count, decoded) = scan_grids(&image);
-    if count == 0 {
-        return Err("No authenticator QR found. Choose a clearer screenshot.".into());
-    }
+    #[cfg(target_os = "macos")]
+    let decoded = decoded.or_else(|| {
+        super::scanner::image_codes(bytes).filter(|codes| !codes.is_empty() && codes.len() >= count)
+    });
     // Resampling changes where the decoder samples each module in a photographed
     // QR. Retry at two bounded resolutions only when native-size decoding fails.
     let texts = decoded
@@ -196,10 +197,14 @@ pub(super) fn decode_image(bytes: &[u8]) -> Result<Page, String> {
                 }
             })
         })
-        .ok_or("Unreadable QR. Try a clearer screenshot with a margin around the code.")?;
+        .ok_or("Unreadable QR. Keep the whole code visible and try a sharper image.")?;
+    parse_codes(texts.iter().map(Vec::as_slice))
+}
+
+pub(super) fn parse_codes<'a>(texts: impl Iterator<Item = &'a [u8]>) -> Result<Page, String> {
     let mut page = Page::default();
     for bytes in texts {
-        let text = std::str::from_utf8(&bytes).map_err(|_| "Invalid QR text.")?;
+        let text = std::str::from_utf8(bytes).map_err(|_| "Invalid QR text.")?;
         let parsed = parse_uri(text)?;
         page.accounts.extend(parsed.accounts);
         page.parts.extend(parsed.parts);
@@ -216,5 +221,5 @@ fn scan_grids(image: &image::GrayImage) -> (usize, Option<Vec<Vec<u8>>>) {
         .into_iter()
         .map(|grid| Some(grid.ok()?.decode().ok()?.payload))
         .collect();
-    (count, decoded)
+    (count, if count == 0 { None } else { decoded })
 }

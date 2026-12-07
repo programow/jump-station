@@ -18,12 +18,17 @@ Use **Add Google account** to sign in through your browser. Repeat for additiona
 
 ## Import authenticator codes
 
-Choose **Import QR images** in the empty Authenticator widget on Home. To add more accounts later, open the **Authenticator** page and use the import icon at the top right. Select one or more PNG or JPEG images from your Mac.
+On Home’s empty Authenticator widget or at the top right of the **Authenticator** page, choose either option.
+
+- **Scan with camera** opens a live preview. Allow camera access, then hold the QR code in view until it is recognized. The camera closes after a scan or when you cancel. For a multi-page Google export, scan each page from Authenticator.
+- **Import QR images** lets you select one or more PNG or JPEG files from your Mac.
+
+Both methods process QR codes locally.
 
 - **Google Authenticator exports** can contain several accounts in one QR code. If Google splits the export across several QR codes, save an image of each page and select them together.
 - **Standard setup QR codes** from other apps and services work when they contain a time-based (`otpauth://totp`) or counter-based (`otpauth://hotp`) account.
 
-Use a straight-on screenshot when possible. The importer can miss a QR code photographed at an angle. If an image is unreadable, straighten it and crop around the whole square, leaving a clear margin on all four sides.
+The QR can be tilted or surrounded by other content. Keep all four corners visible. If a scan fails, move closer so the squares are sharp, or change the angle to reduce glare.
 
 ## Keyboard
 

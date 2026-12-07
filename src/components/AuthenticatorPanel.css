@@ -14,6 +14,12 @@
     font-size: 1rem;
     margin: 0;
 }
+.auth-import-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
 .auth-import {
     display: grid;
     place-items: center;
