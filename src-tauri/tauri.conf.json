@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Jump Station",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "identifier": "com.programow.jumpstation",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -38,6 +38,7 @@
   },
   "bundle": {
     "active": true,
+    "macOS": { "entitlements": "Entitlements.plist" },
     "targets": ["app", "dmg"],
     "icon": [
       "icons/32x32.png",

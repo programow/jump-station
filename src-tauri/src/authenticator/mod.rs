@@ -1,4 +1,6 @@
 mod import;
+#[cfg(target_os = "macos")]
+pub(crate) mod scanner;
 #[cfg(test)]
 mod tests;
 mod vault;
@@ -161,26 +163,53 @@ pub async fn authenticator_import(
             page.accounts.extend(decoded.accounts);
             page.parts.extend(decoded.parts);
         }
-        vault::access(&dir, |accounts| {
-            let mut added = 0;
-            let total = page.accounts.len();
-            for account in page.accounts {
-                if !accounts.iter().any(|old| old.same_token(&account)) {
-                    accounts.push(account);
-                    added += 1;
-                }
-            }
-            Ok((
-                ImportReport {
-                    added,
-                    duplicates: total - added,
-                    parts: page.parts,
-                },
-                added > 0,
-            ))
-        })
+        save_page(&dir, page)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn authenticator_scan_camera(
+    window: tauri::WebviewWindow,
+) -> Result<Option<ImportReport>, String> {
+    let dir = directory(&window)?;
+    #[cfg(target_os = "macos")]
+    {
+        let Some(codes) = scanner::capture(&window).await? else {
+            return Ok(None);
+        };
+        background(move || {
+            let page = import::parse_codes(codes.iter().map(String::as_bytes))?;
+            save_page(&dir, page).map(Some)
+        })
+        .await
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = dir;
+        Err("Camera scanning is available on macOS. Choose Import QR images.".into())
+    }
+}
+
+fn save_page(dir: &std::path::Path, page: Page) -> Result<ImportReport, String> {
+    vault::access(dir, |accounts| {
+        let mut added = 0;
+        let total = page.accounts.len();
+        for account in page.accounts {
+            if !accounts.iter().any(|old| old.same_token(&account)) {
+                accounts.push(account);
+                added += 1;
+            }
+        }
+        Ok((
+            ImportReport {
+                added,
+                duplicates: total - added,
+                parts: page.parts,
+            },
+            added > 0,
+        ))
+    })
 }
 
 #[tauri::command]

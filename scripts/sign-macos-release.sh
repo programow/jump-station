@@ -37,6 +37,10 @@ verify_signer() {
   /usr/bin/codesign --display --verbose=4 "$1" 2>&1 | grep -Fx "Authority=$APPLE_SIGNING_IDENTITY" >/dev/null
 }
 verify_signer "$app"
+# Camera access in a hardened release requires both the entitlement and usage string.
+/usr/bin/codesign -d --entitlements - --xml "$app" 2>/dev/null > "$private_dir/app-entitlements.plist"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print com.apple.security.device.camera' "$private_dir/app-entitlements.plist")" == true ]]
+/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$app/Contents/Info.plist" >/dev/null
 xcrun stapler validate "$app"
 spctl --assess --type execute --verbose=2 "$app"
 verify_signer "$dmg"

@@ -71,6 +71,30 @@ it('imports QR images by keyboard from empty Home and replaces the button with c
     expect(screen.queryByRole('button', { name: 'Import QR images' })).toBeNull();
 });
 
+it.each([true, false])(
+    'imports a camera scan and handles cancellation and denial (preview=%s)',
+    async (preview) => {
+        const user = userEvent.setup();
+        vi.mocked(invoke)
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce(null)
+            .mockRejectedValueOnce('Camera access denied.')
+            .mockResolvedValueOnce({ added: 1, duplicates: 0, parts: ['1 of 2'] })
+            .mockResolvedValueOnce([{ id: 'one', label: 'Work', code: '012345', expires: null }]);
+        render(<AuthenticatorPanel preview={preview} />);
+        const scan = await screen.findByRole('button', { name: 'Scan with camera' });
+        await user.click(scan);
+        expect(invoke).toHaveBeenLastCalledWith('authenticator_scan_camera');
+        expect(screen.queryByRole('status')).toBeNull();
+        await user.click(scan);
+        expect(await screen.findByRole('status')).toHaveTextContent('Camera access denied.');
+        await user.click(scan);
+        expect(await screen.findByText('012 345')).toBeVisible();
+        expect(screen.getByRole('status')).toHaveTextContent('Google export pages: 1 of 2');
+        expect(open).not.toHaveBeenCalled();
+    },
+);
+
 it('keeps the Home import available after cancellation or an unreadable QR', async () => {
     const user = userEvent.setup();
     vi.mocked(open).mockResolvedValueOnce(null).mockResolvedValueOnce(['angled.jpg']);

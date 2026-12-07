@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask, open } from '@tauri-apps/plugin-dialog';
-import { Check, Import } from 'lucide-react';
+import { Camera, Check, Import } from 'lucide-react';
 import {
     type CSSProperties,
     type MouseEvent,
@@ -137,6 +137,15 @@ export function AuthenticatorPanel({
         });
         if (!paths?.length) return;
         const report = await invoke<ImportReport>('authenticator_import', { paths });
+        await showImportReport(report);
+    }
+
+    async function scanCamera() {
+        const report = await invoke<ImportReport | null>('authenticator_scan_camera');
+        if (report) await showImportReport(report);
+    }
+
+    async function showImportReport(report: ImportReport) {
         const parts = report.parts.length
             ? ` Google export pages: ${report.parts.join(', ')}.`
             : '';
@@ -156,6 +165,20 @@ export function AuthenticatorPanel({
         await reload();
     }
 
+    const cameraButton = (
+        <button
+            type="button"
+            className={preview ? 'home-auth-import' : 'auth-import'}
+            aria-label="Scan with camera"
+            title="Scan with camera"
+            disabled={busy}
+            onClick={() => void action(scanCamera)}
+        >
+            <Camera size={preview ? 16 : 18} aria-hidden="true" />
+            {preview && 'Scan with camera'}
+        </button>
+    );
+
     return (
         <section
             className={preview ? 'home-auth' : 'panel-content authenticator'}
@@ -172,16 +195,19 @@ export function AuthenticatorPanel({
                             </small>
                         )}
                     </div>
-                    <button
-                        type="button"
-                        className="auth-import"
-                        aria-label="Import QR images"
-                        title="Import QR images"
-                        disabled={busy}
-                        onClick={() => void action(importImages)}
-                    >
-                        <Import size={18} aria-hidden="true" />
-                    </button>
+                    <div className="auth-import-actions">
+                        {cameraButton}
+                        <button
+                            type="button"
+                            className="auth-import"
+                            aria-label="Import QR images"
+                            title="Import QR images"
+                            disabled={busy}
+                            onClick={() => void action(importImages)}
+                        >
+                            <Import size={18} aria-hidden="true" />
+                        </button>
+                    </div>
                 </header>
             )}
             {message && <output>{message}</output>}
@@ -196,15 +222,18 @@ export function AuthenticatorPanel({
                 <p>Loading accounts…</p>
             ) : accounts.length === 0 ? (
                 preview ? (
-                    <button
-                        type="button"
-                        className="home-auth-import"
-                        disabled={busy}
-                        onClick={() => void action(importImages)}
-                    >
-                        <Import size={16} aria-hidden="true" />
-                        Import QR images
-                    </button>
+                    <div className="auth-import-actions home-import-actions">
+                        <button
+                            type="button"
+                            className="home-auth-import"
+                            disabled={busy}
+                            onClick={() => void action(importImages)}
+                        >
+                            <Import size={16} aria-hidden="true" />
+                            Import QR images
+                        </button>
+                        {cameraButton}
+                    </div>
                 ) : (
                     <p className="panel-empty">No accounts yet.</p>
                 )

@@ -11,6 +11,21 @@ fn imports_google_export_image_and_generates_reference_codes() {
     assert_eq!(page.accounts[1].code(59), "84755224");
 }
 
+// A synthetic photo of the same public test QR, off-center on a larger canvas,
+// with perspective distortion, uneven illumination, blur and JPEG compression.
+#[cfg(target_os = "macos")]
+#[test]
+fn imports_uncropped_angled_google_export() {
+    let page = decode_image(include_bytes!(
+        "../../tests/fixtures/angled-google-export.jpg"
+    ))
+    .unwrap();
+    assert_eq!(page.parts, ["1 of 2"]);
+    assert_eq!(page.accounts.len(), 2);
+    assert_eq!(page.accounts[0].code(59), "94287082");
+    assert_eq!(page.accounts[1].code(59), "84755224");
+}
+
 #[test]
 fn standard_uri_preserves_totp_settings() {
     let page = parse_uri(
