@@ -62,6 +62,10 @@ jobs:
           trap 'rm -f "$JUMP_STATION_GOOGLE_OAUTH_CLIENT_FILE"' EXIT
           printf '%s' "$GOOGLE_DESKTOP_OAUTH_JSON" > "$JUMP_STATION_GOOGLE_OAUTH_CLIENT_FILE"
           unset GOOGLE_DESKTOP_OAUTH_JSON
+          jq -e '.installed.project_id == "jumpstation-517023"' "$JUMP_STATION_GOOGLE_OAUTH_CLIENT_FILE" >/dev/null || {
+            echo "::error::The release needs the desktop OAuth client from Jump Station’s production project."
+            exit 1
+          }
           bun run tauri build --ci --target universal-apple-darwin --no-bundle -- --locked
 
       - name: Sign, notarize and verify the app and disk image
