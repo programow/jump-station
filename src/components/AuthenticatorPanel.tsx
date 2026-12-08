@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask, open } from '@tauri-apps/plugin-dialog';
-import { Camera, Check, Import } from 'lucide-react';
+import { Camera, Check, Eye, EyeOff, Import } from 'lucide-react';
 import {
     type CSSProperties,
     type MouseEvent,
@@ -14,6 +14,7 @@ import {
 
 import './AuthenticatorPanel.css';
 import { type AccountCode, AuthenticatorCard } from './AuthenticatorCard';
+import { HomeWidgetActions } from './HomeWidgetActions';
 
 interface ImportReport {
     added: number;
@@ -26,6 +27,7 @@ export function AuthenticatorPanel({
     onCopied,
 }: { preview?: boolean; onCopied?: () => void } = {}) {
     const [accounts, setAccounts] = useState<AccountCode[] | null>(null);
+    const [codesVisible, setCodesVisible] = useState(false);
     const [now, setNow] = useState(Date.now);
     const readSequence = useRef(0);
     const [message, setMessage] = useState('');
@@ -238,40 +240,55 @@ export function AuthenticatorPanel({
                     <p className="panel-empty">No accounts yet.</p>
                 )
             ) : preview ? (
-                <ul className="home-codes">
-                    {accounts.slice(0, 5).map((account) => {
-                        const remaining =
-                            account.expires === null
-                                ? null
-                                : Math.max(0, account.expires - now / 1000);
-                        const middle = Math.floor(account.code.length / 2);
-                        return (
-                            <li key={account.id}>
-                                <button
-                                    type="button"
-                                    aria-label={`Copy code for ${account.label}`}
-                                    title={account.label}
-                                    disabled={remaining === 0}
-                                    onClick={(event) => void copyCode(account, event)}
-                                >
-                                    <span>{account.label}</span>
-                                    <strong>
-                                        {remaining === 0
-                                            ? '…'
-                                            : `${account.code.slice(0, middle)} ${account.code.slice(middle)}`}
-                                    </strong>
-                                    {remaining !== null && (
-                                        <progress
-                                            aria-label="Code lifetime elapsed"
-                                            max={account.period}
-                                            value={account.period - remaining}
-                                        />
-                                    )}
-                                </button>
-                            </li>
-                        );
-                    })}
-                </ul>
+                <>
+                    <HomeWidgetActions>
+                        <button
+                            type="button"
+                            aria-label={codesVisible ? 'Hide codes' : 'Show codes'}
+                            title={codesVisible ? 'Hide codes' : 'Show codes'}
+                            onClick={() => setCodesVisible((visible) => !visible)}
+                        >
+                            {codesVisible ? (
+                                <EyeOff size={16} aria-hidden="true" />
+                            ) : (
+                                <Eye size={16} aria-hidden="true" />
+                            )}
+                        </button>
+                    </HomeWidgetActions>
+                    <ul className="home-codes">
+                        {accounts.slice(0, 5).map((account) => {
+                            const remaining =
+                                account.expires === null
+                                    ? null
+                                    : Math.max(0, account.expires - now / 1000);
+                            const middle = Math.floor(account.code.length / 2);
+                            const digits = codesVisible
+                                ? `${account.code.slice(0, middle)} ${account.code.slice(middle)}`
+                                : '••• •••';
+                            return (
+                                <li key={account.id}>
+                                    <button
+                                        type="button"
+                                        aria-label={`Copy code for ${account.label}`}
+                                        title={account.label}
+                                        disabled={remaining === 0}
+                                        onClick={(event) => void copyCode(account, event)}
+                                    >
+                                        <span>{account.label}</span>
+                                        <strong>{remaining === 0 ? '…' : digits}</strong>
+                                        {remaining !== null && (
+                                            <progress
+                                                aria-label="Code lifetime elapsed"
+                                                max={account.period}
+                                                value={account.period - remaining}
+                                            />
+                                        )}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </>
             ) : (
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: This independently scrolling list also accepts keyboard scroll commands.
                 <ul className="auth-account-list" aria-label="Saved accounts" tabIndex={0}>

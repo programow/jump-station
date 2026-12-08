@@ -30,6 +30,8 @@ Both methods process QR codes locally.
 
 The QR can be tilted or surrounded by other content. Keep all four corners visible. If a scan fails, move closer so the squares are sharp, or change the angle to reduce glare.
 
+Home hides the digits each time you open the overlay or return to Home. Click an account or press Enter on it to copy its code. Use the eye in the widget header to show or hide the digits.
+
 ## Keyboard
 
 | Shortcut | Action |
