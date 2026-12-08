@@ -49,7 +49,11 @@ pub fn dismiss_dashboard_on_app_switch<R: Runtime>(dashboard: WebviewWindow<R>) 
         if app.processIdentifier() != std::process::id() as i32
             && dashboard.is_visible().unwrap_or(false)
         {
-            super::hide_overlay(&dashboard);
+            // macOS activates its permission UI like an external application.
+            let main = objc2::MainThreadMarker::new().expect("observer runs on the main queue");
+            if !crate::authenticator::scanner::permission_pending(main) {
+                super::hide_overlay(&dashboard);
+            }
         }
     });
     // The workspace center retains this block observer until process exit, matching

@@ -9,6 +9,7 @@ type Callback = extern "C" fn(*mut c_void, *const c_char, *const c_char);
 extern "C" {
     fn js_scan_camera(parent: *mut c_void, callback: Callback, context: *mut c_void);
     fn js_cancel_camera();
+    fn js_camera_permission_pending() -> bool;
     fn js_read_qr_image(bytes: *const u8, len: usize, callback: Callback, context: *mut c_void);
 }
 
@@ -42,6 +43,10 @@ pub fn image_codes(bytes: &[u8]) -> Option<Vec<Vec<u8>>> {
         )
     };
     Some(scan.ok()??.into_iter().map(String::into_bytes).collect())
+}
+
+pub fn permission_pending(_main: objc2::MainThreadMarker) -> bool {
+    unsafe { js_camera_permission_pending() }
 }
 
 pub fn cancel() {

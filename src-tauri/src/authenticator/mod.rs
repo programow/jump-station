@@ -168,26 +168,38 @@ pub async fn authenticator_import(
     .await
 }
 
+#[derive(Serialize)]
+#[serde(tag = "kind", content = "report", rename_all = "camelCase")]
+pub enum CameraImport {
+    Cancelled,
+    File,
+    Imported(ImportReport),
+}
+
 #[tauri::command]
 pub async fn authenticator_scan_camera(
     window: tauri::WebviewWindow,
-) -> Result<Option<ImportReport>, String> {
+) -> Result<CameraImport, String> {
     let dir = directory(&window)?;
     #[cfg(target_os = "macos")]
     {
         let Some(codes) = scanner::capture(&window).await? else {
-            return Ok(None);
+            return Ok(CameraImport::Cancelled);
         };
+        // The scanner returns an empty list when its file link is selected.
+        if codes.is_empty() {
+            return Ok(CameraImport::File);
+        }
         background(move || {
             let page = import::parse_codes(codes.iter().map(String::as_bytes))?;
-            save_page(&dir, page).map(Some)
+            save_page(&dir, page).map(CameraImport::Imported)
         })
         .await
     }
     #[cfg(not(target_os = "macos"))]
     {
         let _ = dir;
-        Err("Camera scanning is available on macOS. Choose Import QR images.".into())
+        Ok(CameraImport::File)
     }
 }
 
