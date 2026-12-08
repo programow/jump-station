@@ -81,6 +81,14 @@ export function navigateOverlayItems(event: KeyboardEvent, home: boolean) {
             const current = vertical
                 ? (focused?.closest(row)?.querySelector<HTMLElement>(primary) ?? focused)
                 : focused;
+            const card = focused?.closest<HTMLElement>('.auth-card');
+            if (vertical && card?.parentElement) {
+                const cards = Array.from(card.parentElement.children);
+                const columns =
+                    Number(getComputedStyle(card).getPropertyValue('--auth-columns')) || 1;
+                const target = cards[cards.indexOf(card) + (backwards ? -columns : columns)];
+                next = target?.querySelector<HTMLElement>('.auth-code:not(:disabled)') ?? undefined;
+            }
             if (!backwards && focused?.closest('.center-nav')) {
                 next = items.find((el) =>
                     el.matches(

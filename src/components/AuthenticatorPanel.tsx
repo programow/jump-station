@@ -5,6 +5,7 @@ import { ask, open } from '@tauri-apps/plugin-dialog';
 import { Check, Eye, EyeOff, Import } from 'lucide-react';
 import {
     type CSSProperties,
+    type DragEvent,
     type MouseEvent,
     useCallback,
     useEffect,
@@ -20,6 +21,15 @@ interface ImportReport {
     added: number;
     duplicates: number;
     parts: string[];
+}
+
+function dropAfter(event: DragEvent<HTMLLIElement>) {
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const columns = Number(getComputedStyle(card).getPropertyValue('--auth-columns'));
+    return columns > 1
+        ? event.clientX >= rect.left + rect.width / 2
+        : event.clientY >= rect.top + rect.height / 2;
 }
 
 export function AuthenticatorPanel({
@@ -288,10 +298,9 @@ export function AuthenticatorPanel({
                                 if (!dragId || dragId === a.id) return;
                                 e.preventDefault();
                                 e.dataTransfer.dropEffect = 'move';
-                                const rect = e.currentTarget.getBoundingClientRect();
                                 setDrop({
                                     id: a.id,
-                                    after: e.clientY >= rect.top + rect.height / 2,
+                                    after: dropAfter(e),
                                 });
                             }}
                             onDragLeave={(e) => {
@@ -301,8 +310,7 @@ export function AuthenticatorPanel({
                             onDrop={(e) => {
                                 if (!dragId) return;
                                 e.preventDefault();
-                                const rect = e.currentTarget.getBoundingClientRect();
-                                move(dragId, a.id, e.clientY >= rect.top + rect.height / 2);
+                                move(dragId, a.id, dropAfter(e));
                                 setDragId(null);
                                 setDrop(null);
                             }}
