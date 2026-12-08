@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask, open } from '@tauri-apps/plugin-dialog';
-import { Camera, Check, Eye, EyeOff, Import } from 'lucide-react';
+import { Check, Eye, EyeOff, Import } from 'lucide-react';
 import {
     type CSSProperties,
     type MouseEvent,
@@ -142,9 +142,12 @@ export function AuthenticatorPanel({
         await showImportReport(report);
     }
 
-    async function scanCamera() {
-        const report = await invoke<ImportReport | null>('authenticator_scan_camera');
-        if (report) await showImportReport(report);
+    async function startImport() {
+        const result = await invoke<
+            { kind: 'file' | 'cancelled' } | { kind: 'imported'; report: ImportReport }
+        >('authenticator_scan_camera');
+        if (result.kind === 'file') await importImages();
+        if (result.kind === 'imported') await showImportReport(result.report);
     }
 
     async function showImportReport(report: ImportReport) {
@@ -167,17 +170,17 @@ export function AuthenticatorPanel({
         await reload();
     }
 
-    const cameraButton = (
+    const importButton = (
         <button
             type="button"
             className={preview ? 'home-auth-import' : 'auth-import'}
-            aria-label="Scan with camera"
-            title="Scan with camera"
+            aria-label="Import QR code"
+            title="Import QR code"
             disabled={busy}
-            onClick={() => void action(scanCamera)}
+            onClick={() => void action(startImport)}
         >
-            <Camera size={preview ? 16 : 18} aria-hidden="true" />
-            {preview && 'Scan with camera'}
+            <Import size={preview ? 16 : 18} aria-hidden="true" />
+            {preview && 'Import QR code'}
         </button>
     );
 
@@ -197,19 +200,7 @@ export function AuthenticatorPanel({
                             </small>
                         )}
                     </div>
-                    <div className="auth-import-actions">
-                        {cameraButton}
-                        <button
-                            type="button"
-                            className="auth-import"
-                            aria-label="Import QR images"
-                            title="Import QR images"
-                            disabled={busy}
-                            onClick={() => void action(importImages)}
-                        >
-                            <Import size={18} aria-hidden="true" />
-                        </button>
-                    </div>
+                    {importButton}
                 </header>
             )}
             {message && <output>{message}</output>}
@@ -224,18 +215,7 @@ export function AuthenticatorPanel({
                 <p>Loading accounts…</p>
             ) : accounts.length === 0 ? (
                 preview ? (
-                    <div className="auth-import-actions home-import-actions">
-                        <button
-                            type="button"
-                            className="home-auth-import"
-                            disabled={busy}
-                            onClick={() => void action(importImages)}
-                        >
-                            <Import size={16} aria-hidden="true" />
-                            Import QR images
-                        </button>
-                        {cameraButton}
-                    </div>
+                    <div className="home-import-actions">{importButton}</div>
                 ) : (
                     <p className="panel-empty">No accounts yet.</p>
                 )

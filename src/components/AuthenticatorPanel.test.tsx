@@ -21,6 +21,7 @@ it('imports selected screenshots, reports multi-page progress and displays the s
     vi.mocked(open).mockResolvedValue(['page.png']);
     vi.mocked(invoke)
         .mockResolvedValueOnce([])
+        .mockResolvedValueOnce({ kind: 'file' })
         .mockResolvedValueOnce({ added: 1, duplicates: 0, parts: ['1 of 2'] })
         .mockResolvedValueOnce([
             {
@@ -34,7 +35,7 @@ it('imports selected screenshots, reports multi-page progress and displays the s
         ]);
     render(<AuthenticatorPanel />);
     await screen.findByText('No accounts yet.');
-    const importButton = screen.getByRole('button', { name: 'Import QR images' });
+    const importButton = screen.getByRole('button', { name: 'Import QR code' });
     expect(importButton).toHaveTextContent(/^$/);
     await userEvent.click(importButton);
     expect(invoke).toHaveBeenCalledWith('authenticator_import', { paths: ['page.png'] });
@@ -50,10 +51,11 @@ it('imports QR images by keyboard from empty Home and replaces the button with c
     vi.mocked(open).mockResolvedValue(paths);
     vi.mocked(invoke)
         .mockResolvedValueOnce([])
+        .mockResolvedValueOnce({ kind: 'file' })
         .mockResolvedValueOnce({ added: 1, duplicates: 0, parts: [] })
         .mockResolvedValueOnce([{ id: 'one', label: 'Example', code: '012345', expires: null }]);
     render(<AuthenticatorPanel preview />);
-    const button = await screen.findByRole('button', { name: 'Import QR images' });
+    const button = await screen.findByRole('button', { name: 'Import QR code' });
     expect(screen.queryByRole('button', { name: 'Show codes' })).toBeNull();
     await user.tab();
     expect(button).toHaveFocus();
@@ -69,7 +71,7 @@ it('imports QR images by keyboard from empty Home and replaces the button with c
         '••• •••',
     );
     expect(invoke).toHaveBeenLastCalledWith('authenticator_codes', { limit: 5 });
-    expect(screen.queryByRole('button', { name: 'Import QR images' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Import QR code' })).toBeNull();
 });
 
 it.each([true, false])(
@@ -78,12 +80,15 @@ it.each([true, false])(
         const user = userEvent.setup();
         vi.mocked(invoke)
             .mockResolvedValueOnce([])
-            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ kind: 'cancelled' })
             .mockRejectedValueOnce('Camera access denied.')
-            .mockResolvedValueOnce({ added: 1, duplicates: 0, parts: ['1 of 2'] })
+            .mockResolvedValueOnce({
+                kind: 'imported',
+                report: { added: 1, duplicates: 0, parts: ['1 of 2'] },
+            })
             .mockResolvedValueOnce([{ id: 'one', label: 'Work', code: '012345', expires: null }]);
         render(<AuthenticatorPanel preview={preview} />);
-        const scan = await screen.findByRole('button', { name: 'Scan with camera' });
+        const scan = await screen.findByRole('button', { name: 'Import QR code' });
         await user.click(scan);
         expect(invoke).toHaveBeenLastCalledWith('authenticator_scan_camera');
         expect(screen.queryByRole('status')).toBeNull();
@@ -99,11 +104,15 @@ it.each([true, false])(
 it('keeps the Home import available after cancellation or an unreadable QR', async () => {
     const user = userEvent.setup();
     vi.mocked(open).mockResolvedValueOnce(null).mockResolvedValueOnce(['angled.jpg']);
-    vi.mocked(invoke).mockResolvedValueOnce([]).mockRejectedValueOnce('Unreadable QR.');
+    vi.mocked(invoke)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce({ kind: 'file' })
+        .mockResolvedValueOnce({ kind: 'file' })
+        .mockRejectedValueOnce('Unreadable QR.');
     render(<AuthenticatorPanel preview />);
-    const button = await screen.findByRole('button', { name: 'Import QR images' });
+    const button = await screen.findByRole('button', { name: 'Import QR code' });
     await user.click(button);
-    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('status')).toBeNull();
     await user.click(button);
     expect(await screen.findByRole('status')).toHaveTextContent('Unreadable QR.');
@@ -241,7 +250,7 @@ it('shows only the first five saved accounts in order on Home and copies a code'
     await user.click(screen.getByRole('button', { name: 'Copy code for Account 1' }));
     expect(onCopied).toHaveBeenCalledOnce();
     expect(await navigator.clipboard.readText()).toBe('123451');
-    expect(screen.queryByRole('button', { name: 'Import QR images' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Import QR code' })).toBeNull();
 });
 
 it('reveals and hides Home codes by keyboard and starts masked on the next visit', async () => {

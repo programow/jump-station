@@ -39,10 +39,17 @@ void js_read_qr_image(const unsigned char *bytes, size_t len, ScanResult callbac
 @property(nonatomic) ScanResult completion;
 @property(nonatomic) void *context;
 @property(nonatomic) double lastFrame;
+@property(nonatomic) BOOL requestingPermission;
+@property(nonatomic, strong) NSTextField *statusLabel;
 @end
 
 // Only accessed on the main queue. One sheet owns one capture session.
 static JSQRScanner *activeScanner;
+// Both the workspace activation observer and the scanner use the main queue.
+_Bool js_camera_permission_pending(void) {
+    return activeScanner.requestingPermission;
+}
+
 @implementation JSQRScanner
 
 - (void)finish:(NSArray *)codes error:(NSString *)error {
@@ -58,11 +65,13 @@ static JSQRScanner *activeScanner;
     activeScanner = nil;
 }
 
+- (void)chooseFile:(id)sender { [self finish:@[] error:nil]; }
+
 - (void)cancel:(id)sender { [self finish:nil error:nil]; }
 
 - (void)sessionFailed:(NSNotification *)notification {
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self finish:nil error:@"The camera disconnected or stopped. Reconnect it and try again."];
+        self.statusLabel.stringValue = @"The camera disconnected or stopped. Reconnect it and try again.";
     });
 }
 
@@ -82,19 +91,19 @@ static JSQRScanner *activeScanner;
 - (void)startCameraInView:(NSView *)view {
     AVCaptureDevice *camera = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
     if (!camera) {
-        [self finish:nil error:@"No camera found. Connect a camera or import a QR image."];
+        self.statusLabel.stringValue = @"No camera found. Connect a camera or import a QR image.";
         return;
     }
     AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:camera error:nil];
     AVCaptureSession *session = [AVCaptureSession new];
     AVCaptureVideoDataOutput *output = [AVCaptureVideoDataOutput new];
     if (!input || ![session canAddInput:input]) {
-        [self finish:nil error:@"Could not open the camera. Check camera access or import a QR image."];
+        self.statusLabel.stringValue = @"Could not open the camera. Check camera access or import a QR image.";
         return;
     }
     [session addInput:input];
     if (![session canAddOutput:output]) {
-        [self finish:nil error:@"This camera could not provide video. Try importing a QR image."];
+        self.statusLabel.stringValue = @"This camera could not provide video. Try importing a QR image.";
         return;
     }
     if ([session canSetSessionPreset:AVCaptureSessionPreset1280x720])
@@ -114,27 +123,47 @@ static JSQRScanner *activeScanner;
 
 - (void)present:(NSWindow *)parent {
     self.sessionQueue = dispatch_queue_create("jumpstation.qr.session", DISPATCH_QUEUE_SERIAL);
-    self.sheet = [[NSPanel alloc] initWithContentRect:NSMakeRect(0,0,480,332)
+    self.sheet = [[NSPanel alloc] initWithContentRect:NSMakeRect(0,0,480,354)
         styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
     self.sheet.title = @"Scan authenticator QR";
-    NSView *preview = [[NSView alloc] initWithFrame:NSMakeRect(0,62,480,270)];
+    NSView *preview = [[NSView alloc] initWithFrame:NSMakeRect(0,84,480,270)];
     [self.sheet.contentView addSubview:preview];
     NSTextField *label = [NSTextField wrappingLabelWithString:@"Show the whole QR code to the camera."];
-    label.frame = NSMakeRect(16,12,348,34);
+    self.statusLabel = label;
+    label.frame = NSMakeRect(16,33,354,46);
     [self.sheet.contentView addSubview:label];
+    NSButton *file = [NSButton buttonWithTitle:@"Import QR image from file…" target:self action:@selector(chooseFile:)];
+    file.bordered = NO;
+    file.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+    file.contentTintColor = NSColor.linkColor;
+    [file sizeToFit];
+    [file setFrameOrigin:NSMakePoint(16,10)];
+    [self.sheet.contentView addSubview:file];
     NSButton *cancel = [NSButton buttonWithTitle:@"Cancel" target:self action:@selector(cancel:)];
     cancel.frame = NSMakeRect(378,15,90,30);
     cancel.keyEquivalent = @"\033";
     [self.sheet.contentView addSubview:cancel];
+    if (@available(macOS 10.14, *)) {
+        self.requestingPermission = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo]
+            == AVAuthorizationStatusNotDetermined;
+        // The overlay can be key while another app is active. Make Jump Station
+        // the app macOS returns to when its permission dialog closes.
+        if (self.requestingPermission) [NSApp activateIgnoringOtherApps:YES];
+    }
     [parent beginSheet:self.sheet completionHandler:nil];
     if (@available(macOS 10.14, *)) {
         [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL allowed) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (activeScanner != self) return;
+                if (self.requestingPermission) {
+                    [NSApp activateIgnoringOtherApps:YES];
+                    [self.sheet makeKeyAndOrderFront:nil];
+                    self.requestingPermission = NO;
+                }
                 if (allowed) {
                     [self startCameraInView:preview];
                 } else {
-                    [self finish:nil error:@"Allow Jump Station in System Settings → Privacy & Security → Camera, or import a QR image."];
+                    self.statusLabel.stringValue = @"Allow Jump Station in System Settings → Privacy & Security → Camera, or import a QR image.";
                 }
             });
         }];
