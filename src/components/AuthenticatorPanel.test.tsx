@@ -54,6 +54,7 @@ it('imports QR images by keyboard from empty Home and replaces the button with c
         .mockResolvedValueOnce([{ id: 'one', label: 'Example', code: '012345', expires: null }]);
     render(<AuthenticatorPanel preview />);
     const button = await screen.findByRole('button', { name: 'Import QR images' });
+    expect(screen.queryByRole('button', { name: 'Show codes' })).toBeNull();
     await user.tab();
     expect(button).toHaveFocus();
     await user.keyboard('{Enter}');
@@ -65,7 +66,7 @@ it('imports QR images by keyboard from empty Home and replaces the button with c
     );
     expect(invoke).toHaveBeenCalledWith('authenticator_import', { paths });
     expect(await screen.findByRole('button', { name: 'Copy code for Example' })).toHaveTextContent(
-        '012 345',
+        '••• •••',
     );
     expect(invoke).toHaveBeenLastCalledWith('authenticator_codes', { limit: 5 });
     expect(screen.queryByRole('button', { name: 'Import QR images' })).toBeNull();
@@ -89,7 +90,7 @@ it.each([true, false])(
         await user.click(scan);
         expect(await screen.findByRole('status')).toHaveTextContent('Camera access denied.');
         await user.click(scan);
-        expect(await screen.findByText('012 345')).toBeVisible();
+        expect(await screen.findByText(preview ? '••• •••' : '012 345')).toBeVisible();
         expect(screen.getByRole('status')).toHaveTextContent('Google export pages: 1 of 2');
         expect(open).not.toHaveBeenCalled();
     },
@@ -229,6 +230,10 @@ it('shows only the first five saved accounts in order on Home and copies a code'
     expect(codes.map((button) => button.getAttribute('aria-label'))).toEqual(
         [0, 1, 2, 3, 4].map((i) => `Copy code for Account ${i}`),
     );
+    for (const [i, button] of codes.entries()) {
+        expect(button).toHaveTextContent('••• •••');
+        expect(button.outerHTML).not.toMatch(new RegExp(`123\\s?45${i}`));
+    }
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('Denied'));
     await user.click(screen.getByRole('button', { name: 'Copy code for Account 1' }));
     expect(await screen.findByText('Copy failed')).toBeInTheDocument();
@@ -237,4 +242,26 @@ it('shows only the first five saved accounts in order on Home and copies a code'
     expect(onCopied).toHaveBeenCalledOnce();
     expect(await navigator.clipboard.readText()).toBe('123451');
     expect(screen.queryByRole('button', { name: 'Import QR images' })).toBeNull();
+});
+
+it('reveals and hides Home codes by keyboard and starts masked on the next visit', async () => {
+    const user = userEvent.setup();
+    vi.mocked(invoke).mockResolvedValue([
+        { id: 'one', label: 'Work', code: '012345', expires: null },
+        { id: 'two', label: 'Personal', code: '00000042', expires: null },
+    ]);
+    const view = render(<AuthenticatorPanel preview />);
+    const toggle = await screen.findByRole('button', { name: 'Show codes' });
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('012 345')).toBeVisible();
+    expect(screen.getByText('0000 0042')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Hide codes' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByText('••• •••')).toHaveLength(2);
+    await user.keyboard('{Enter}');
+    view.unmount();
+    render(<AuthenticatorPanel preview />);
+    expect(await screen.findAllByText('••• •••')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Show codes' })).toBeVisible();
 });
