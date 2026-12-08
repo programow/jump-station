@@ -11,7 +11,13 @@ export function SoundscapeControls({
     playback,
     compact = false,
     hidden = false,
-}: { playback: ReturnType<typeof useSoundscape>; compact?: boolean; hidden?: boolean }) {
+    onStart,
+}: {
+    playback: ReturnType<typeof useSoundscape>;
+    compact?: boolean;
+    hidden?: boolean;
+    onStart?: () => void;
+}) {
     const { state, ready, dispatch } = playback;
     const { settings, playing, pending, error } = state;
     const { scene, mixes } = settings;
@@ -31,7 +37,7 @@ export function SoundscapeControls({
             <div className="soundscape-workspace">
                 <div className="soundscape-mixer">
                     <div className="soundscape-picker">
-                        <h2>{compact ? 'Soundscapes' : 'Scenes'}</h2>
+                        {!compact && <h2>Scenes</h2>}
                         <fieldset className="soundscape-scenes" aria-label="Scene">
                             {scenes.map((id) => {
                                 const Icon = sceneIcons[id];
@@ -69,7 +75,16 @@ export function SoundscapeControls({
                             const percent = Math.round((mixes[scene][key] ?? 0) * 100);
                             return (
                                 <label key={key}>
-                                    <span>{name}</span>
+                                    <span>
+                                        {compact
+                                            ? ({
+                                                  thunder: 'Thunder',
+                                                  rain: 'Rain',
+                                                  frequency: 'Frequency',
+                                                  horns: 'Horns',
+                                              }[key] ?? name)
+                                            : name}
+                                    </span>
                                     <span className="soundscape-value" aria-hidden="true">
                                         {percent}%
                                     </span>
@@ -109,7 +124,11 @@ export function SoundscapeControls({
                     aria-label={playLabel}
                     title={playLabel}
                     disabled={!ready}
-                    onClick={() => dispatch({ kind: playing || pending ? 'pause' : 'play' })}
+                    data-home-play={compact || undefined}
+                    onClick={() => {
+                        if (!playing && !pending) onStart?.();
+                        dispatch({ kind: playing || pending ? 'pause' : 'play' });
+                    }}
                 >
                     <PlaybackIcon size={17} fill="currentColor" aria-hidden="true" />
                 </button>
