@@ -42,10 +42,11 @@ import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import * as music from '../lib/music';
 import { MusicPanel, MusicProvider } from './MusicPanel';
 
-vi.mock('../lib/settings', () => ({ getAppState: async () => null, setAppState: async () => {} }));
+import { getAppState, setAppState } from '../lib/settings';
 const render = (view: React.ReactElement) => renderView(view, { wrapper: MusicProvider });
 
 beforeEach(() => {
+    localStorage.clear();
     vi.mocked(music.getMusicFolders).mockReset();
     vi.mocked(music.getMusicFolders).mockResolvedValue([]);
     vi.mocked(music.getMusicVolume).mockReset();
@@ -81,8 +82,10 @@ describe('MusicPanel', () => {
         await waitFor(() =>
             expect(screen.getByRole('slider', { name: 'Soundscape volume' })).toBeEnabled(),
         );
-        expect(screen.getByRole('button', { name: 'Add folder' })).toBeVisible();
-        expect(screen.queryByRole('button', { name: 'Back to Music' })).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Music' }));
+        expect(await screen.findByRole('button', { name: 'Add folder' })).toBeVisible();
+        expect(screen.queryByRole('slider', { name: 'Soundscape volume' })).toBeNull();
+        expect(await getAppState('last-audio-source')).toBeNull();
     });
 
     it('shows the empty state when there are no folders yet', async () => {
@@ -137,11 +140,12 @@ describe('MusicPanel', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Night Drive' }));
         const audio = container.querySelector('audio');
         expect(audio?.src).toContain('Night');
+        if (audio) fireEvent.playing(audio);
         rerender(<p>Another page</p>);
         expect(container.querySelector('audio')).toBe(audio);
         rerender(<MusicPanel compact />);
-        expect(await screen.findByRole('button', { name: 'Previous track' })).toBeVisible();
-        expect(screen.getByText('Night Drive', { selector: '.music-bar-title' })).toBeVisible();
+        expect(await screen.findByRole('button', { name: 'Next track' })).toBeVisible();
+        expect(screen.getByRole('combobox', { name: 'Track' })).toHaveValue(song.path);
         expect(container.querySelectorAll('audio')).toHaveLength(1);
     });
 
@@ -214,4 +218,18 @@ it('uses Space for the selected soundscape when no local track is loaded', async
     await waitFor(() => expect(sound.start).toHaveBeenCalledOnce());
     await userEvent.keyboard('[Space]');
     expect(sound.stop).toHaveBeenCalledOnce();
+});
+
+it('restores the last played source on a fresh launch and ignores browsing', async () => {
+    await setAppState('last-audio-source', 'music');
+    const view = render(<MusicPanel compact />);
+    await screen.findByRole('button', { name: 'Add folder' });
+    await userEvent.click(screen.getByRole('button', { name: 'Noises' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Forest' }));
+    expect(await getAppState('last-audio-source')).toBe('music');
+    await userEvent.click(screen.getByRole('button', { name: 'Resume Forest' }));
+    await waitFor(async () => expect(await getAppState('last-audio-source')).toBe('noises'));
+    view.unmount();
+    render(<MusicPanel compact />);
+    expect(await screen.findByRole('button', { name: 'Forest', pressed: true })).toBeVisible();
 });

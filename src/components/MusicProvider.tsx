@@ -19,6 +19,10 @@ import {
     trackTitle,
 } from '../lib/music';
 
+import { getAppState, setAppState } from '../lib/settings';
+
+export type AudioSource = 'noises' | 'music';
+
 interface CurrentTrack {
     file: MusicFile;
     folder: string;
@@ -35,6 +39,29 @@ function usePlayback(shortcutsEnabled: boolean) {
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(DEFAULT_MUSIC_VOLUME);
     const [error, setError] = useState<string | null>(null);
+    const [lastSource, setLastSource] = useState<AudioSource>('noises');
+    const heard = useRef<AudioSource | null>(null);
+    useEffect(() => {
+        let live = true;
+        void getAppState('last-audio-source')
+            .then((saved) => {
+                if (live && !heard.current && saved === 'music') setLastSource('music');
+            })
+            .catch(() => {});
+        return () => {
+            live = false;
+        };
+    }, []);
+    const remember = useCallback((source: AudioSource) => {
+        if (heard.current === source) return;
+        heard.current = source;
+        setLastSource(source);
+        void setAppState('last-audio-source', source).catch(() => {});
+    }, []);
+    useEffect(() => {
+        if (soundscape.state.playing) remember('noises');
+    }, [soundscape.state.playing, remember]);
+
     const volumeChanged = useRef(false);
 
     useEffect(() => {
@@ -96,6 +123,12 @@ function usePlayback(shortcutsEnabled: boolean) {
                 )
             )
                 return;
+            const homePlay = document.querySelector<HTMLButtonElement>('[data-home-play]');
+            if (homePlay) {
+                event.preventDefault();
+                if (!event.repeat) homePlay.click();
+                return;
+            }
             const useTrack = current && !target?.closest('.soundscape-play');
             if (!useTrack && !ready) return;
             event.preventDefault();
@@ -156,6 +189,8 @@ function usePlayback(shortcutsEnabled: boolean) {
     }, [current, play, skip]);
 
     return {
+        lastSource,
+        remember,
         audio,
         current,
         currentTime,
@@ -216,6 +251,7 @@ export function MusicProvider({
             <audio
                 ref={player.audio}
                 onPlay={() => player.setPlaying(true)}
+                onPlaying={() => player.remember('music')}
                 onPause={() => player.setPlaying(false)}
                 onTimeUpdate={(event) => player.setCurrentTime(event.currentTarget.currentTime)}
                 onLoadedMetadata={(event) => player.setDuration(event.currentTarget.duration)}

@@ -108,7 +108,7 @@
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    grid-template-rows: max-content minmax(140px, 1fr) minmax(155px, 1fr);
+    grid-template-rows: max-content minmax(140px, 1fr) max-content;
     gap: var(--widget-gap);
 }
 .home-widget {
@@ -285,21 +285,6 @@
     font-size: 11px;
     color: var(--muted);
 }
-.widget-music > .music-panel {
-    width: auto;
-    flex: 1;
-    border: 0;
-}
-.widget-music .music-bar {
-    order: -1;
-    padding: 13px;
-    border-top: 0;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
-}
-.widget-music .music-folder {
-    flex-shrink: 0;
-}
 .center-keys {
     flex-wrap: wrap;
     gap: 16px;
@@ -340,8 +325,7 @@
     .home-widget {
         flex: none;
     }
-    .home-prs,
-    .widget-music .music-folders {
+    .home-prs {
         max-height: 240px;
     }
     .home-codes {
@@ -354,61 +338,11 @@
     opacity: 0.8;
     padding-left: 3px;
 }
-.widget-music .music-bar {
-    background: radial-gradient(
-            ellipse at 0% 0%,
-            color-mix(in srgb, var(--accent) 17%, transparent),
-            transparent 75%
-        ), var(--surface);
-    gap: 10px;
-    padding: 17px 14px 14px;
-}
-.widget-music .music-bar-meta {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    column-gap: 9px;
-    align-content: center;
-}
 .home-record {
     grid-row: span 2;
     align-self: center;
     color: var(--accent);
     stroke-width: 1.15;
-}
-.widget-music .music-bar-title {
-    align-self: end;
-    font-size: 14px;
-}
-.widget-music .music-bar-controls button {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-}
-.widget-music .music-bar-controls .music-bar-play {
-    background: var(--accent);
-    color: #0f1620;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-}
-.widget-music .panel-actions {
-    justify-content: space-between;
-    padding: 6px 12px;
-}
-.widget-music .panel-actions span {
-    color: var(--muted);
-    font-size: .8rem;
-}
-.widget-music .panel-actions button {
-    border: 0;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
 }
 @container overlay-navigation (max-width: 970px) {
     .center-nav kbd {

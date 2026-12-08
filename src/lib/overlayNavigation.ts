@@ -22,12 +22,7 @@ function widgetItems(widget: HTMLElement) {
     const header = widget.querySelector('header');
     const content = items.filter((el) => !header?.contains(el));
     if (!content.length) return items; // Open the full page from an empty widget.
-    // The compact music player is visually above its library.
-    return [
-        ...content.filter((el) => el.closest('.music-bar')),
-        ...content.filter((el) => !el.closest('.music-bar')),
-        ...items.filter((el) => el.closest('.home-widget-tools')),
-    ];
+    return [...content, ...items.filter((el) => el.closest('.home-widget-tools'))];
 }
 
 export function navigateOverlayItems(event: KeyboardEvent, home: boolean) {
@@ -42,7 +37,7 @@ export function navigateOverlayItems(event: KeyboardEvent, home: boolean) {
         const target = step(widgets, widget, event.shiftKey);
         if (target) {
             const items = widgetItems(target);
-            next = items.find((el) => el.matches('.music-bar-play')) ?? items[0];
+            next = items.find((el) => el.matches('[data-home-play], .music-bar-play')) ?? items[0];
         }
     } else if (event.key.startsWith('Arrow')) {
         if (

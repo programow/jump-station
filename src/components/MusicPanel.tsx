@@ -25,6 +25,7 @@ import {
     removeMusicFolder,
     trackTitle,
 } from '../lib/music';
+import { HomeMusicPlayer } from './HomeMusicPlayer';
 import { useMusic } from './MusicProvider';
 export { MusicProvider } from './MusicProvider';
 import { SoundscapeControls } from './SoundscapeControls';
@@ -41,6 +42,10 @@ function formatTime(secs: number): string {
 }
 
 export function MusicPanel({ compact = false }: { compact?: boolean } = {}) {
+    return compact ? <HomeMusicPlayer /> : <MusicPagePanel />;
+}
+
+function MusicPagePanel() {
     const player = useMusic();
     const { current, currentTime, duration, volume, isPlaying, startQueue } = player;
     const [page, setPage] = useState<MusicPage | null>(null);
@@ -117,70 +122,62 @@ export function MusicPanel({ compact = false }: { compact?: boolean } = {}) {
 
     const queueRemaining = current ? current.queue.length - current.index - 1 : 0;
 
-    const showLibrary = compact || page === 'library';
+    const showLibrary = page === 'library';
 
     return (
-        <div
-            ref={panel}
-            className={`panel-content music-panel ${compact ? 'music-panel--home' : 'music-panel--page'}`}
-        >
-            {!compact &&
-                (page ? (
-                    <div className="music-page-nav">
-                        <button
-                            type="button"
-                            data-music-nav="back"
-                            aria-label="Back to Music"
-                            onClick={() => setPage(null)}
-                        >
-                            <ArrowLeft size={15} /> Music
-                        </button>
-                        <ChevronRight size={13} aria-hidden="true" />
-                        <h2>{page === 'library' ? 'Local music' : 'Soundscapes'}</h2>
-                    </div>
-                ) : (
-                    <nav className="music-destinations" aria-label="Music">
-                        <button
-                            type="button"
-                            data-music-nav="soundscapes"
-                            aria-label="Soundscapes"
-                            onClick={() => openPage('soundscapes')}
-                        >
-                            <AudioLines size={26} aria-hidden="true" />
-                            <span>
-                                <strong>Soundscapes</strong>
-                                <small>Rain · Forest · Beach</small>
-                            </span>
-                            <ChevronRight size={18} aria-hidden="true" />
-                        </button>
-                        <button
-                            type="button"
-                            data-music-nav="library"
-                            aria-label="Local music"
-                            onClick={() => openPage('library')}
-                        >
-                            <Disc3 size={26} aria-hidden="true" />
-                            <span>
-                                <strong>Local music</strong>
-                                <small>
-                                    {current
-                                        ? trackTitle(current.file)
-                                        : `${folders.length} ${folders.length === 1 ? 'folder' : 'folders'}`}
-                                </small>
-                            </span>
-                            <ChevronRight size={18} aria-hidden="true" />
-                        </button>
-                    </nav>
-                ))}
-            <SoundscapeControls
-                playback={player.soundscape}
-                compact={compact}
-                hidden={!compact && page !== 'soundscapes'}
-            />
+        <div ref={panel} className="panel-content music-panel music-panel--page">
+            {page ? (
+                <div className="music-page-nav">
+                    <button
+                        type="button"
+                        data-music-nav="back"
+                        aria-label="Back to Music"
+                        onClick={() => setPage(null)}
+                    >
+                        <ArrowLeft size={15} /> Music
+                    </button>
+                    <ChevronRight size={13} aria-hidden="true" />
+                    <h2>{page === 'library' ? 'Local music' : 'Soundscapes'}</h2>
+                </div>
+            ) : (
+                <nav className="music-destinations" aria-label="Music">
+                    <button
+                        type="button"
+                        data-music-nav="soundscapes"
+                        aria-label="Soundscapes"
+                        onClick={() => openPage('soundscapes')}
+                    >
+                        <AudioLines size={26} aria-hidden="true" />
+                        <span>
+                            <strong>Soundscapes</strong>
+                            <small>Rain · Forest · Beach</small>
+                        </span>
+                        <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        data-music-nav="library"
+                        aria-label="Local music"
+                        onClick={() => openPage('library')}
+                    >
+                        <Disc3 size={26} aria-hidden="true" />
+                        <span>
+                            <strong>Local music</strong>
+                            <small>
+                                {current
+                                    ? trackTitle(current.file)
+                                    : `${folders.length} ${folders.length === 1 ? 'folder' : 'folders'}`}
+                            </small>
+                        </span>
+                        <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                </nav>
+            )}
+            <SoundscapeControls playback={player.soundscape} hidden={page !== 'soundscapes'} />
             {showLibrary && (
                 <>
                     <div className="panel-actions">
-                        <span>{compact ? 'Library' : 'Folders'}</span>
+                        <span>Folders</span>
                         <button
                             type="button"
                             aria-label="Add folder"
@@ -191,7 +188,7 @@ export function MusicPanel({ compact = false }: { compact?: boolean } = {}) {
                             }
                         >
                             <FolderPlus size={16} aria-hidden="true" />
-                            {!compact && 'Add folder'}
+                            Add folder
                         </button>
                     </div>
                     {(error || player.error) && (
@@ -202,9 +199,7 @@ export function MusicPanel({ compact = false }: { compact?: boolean } = {}) {
                     <div className="music-folders">
                         {folders.length === 0 ? (
                             <div className="library-empty">
-                                {!compact && (
-                                    <Disc3 size={48} strokeWidth={1.2} aria-hidden="true" />
-                                )}
+                                <Disc3 size={48} strokeWidth={1.2} aria-hidden="true" />
                                 <span>No music folders yet.</span>
                             </div>
                         ) : (
